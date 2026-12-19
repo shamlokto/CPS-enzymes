@@ -1,0 +1,1335 @@
+{
+  "meta": {
+    "version": "0.1-beta-serotype2",
+    "source": "Neon_v2 (CPS_S1_linkages_Neon_v2, CPS_enzyme_table_Neon_v2, CPS_Supplemental_Tables_Neon_v2) + GenBank CR931633",
+    "total_serotypes_in_db": 107,
+    "solved_single_glycoform": 91,
+    "beta_serotypes": [
+      "2"
+    ]
+  },
+  "serotypes": [
+    {
+      "serotype": "2",
+      "strain": "D39 (Reference CR931633)",
+      "repeat_unit_residues": 6,
+      "intra_repeat_bonds": 5,
+      "initiating_enzyme": "wchA",
+      "initiating_sugar": "β-d-Glcp",
+      "wzy_bond": "β1-3",
+      "primary_pmid": "236092; 3242800",
+      "primary_reference": "Kenne et al. 1975 Carbohydr Res 40:69-75 (PMID 236092); Jansson et al. 1988 Carbohydr Res 182:111-117 (PMID 3242800)",
+      "locus_accession": "CR931633",
+      "locus_length_bp": 20602,
+      "genes": [
+        {
+          "gene": "dexB",
+          "step_role": "",
+          "locus_tag": "SPC02_0001",
+          "start": 1,
+          "end": 134,
+          "strand": "+",
+          "pseudo": false,
+          "category": "flanking",
+          "product": "Flanking gene dexB",
+          "protein_id": "CAI32716.1",
+          "uniprot": "Q4JZI8",
+          "transferase_id": null
+        },
+        {
+          "gene": "aliB",
+          "step_role": "",
+          "locus_tag": "SPC02_0002",
+          "start": 294,
+          "end": 459,
+          "strand": "+",
+          "pseudo": true,
+          "category": "pseudo",
+          "product": "putative oligopeptide-binding protein AliB (pseudogene)",
+          "protein_id": "",
+          "uniprot": "",
+          "transferase_id": null
+        },
+        {
+          "gene": "orf",
+          "step_role": "",
+          "locus_tag": "",
+          "start": 1103,
+          "end": 1429,
+          "strand": "-",
+          "pseudo": false,
+          "category": "other",
+          "product": "",
+          "protein_id": "",
+          "uniprot": "",
+          "transferase_id": null
+        },
+        {
+          "gene": "wzg",
+          "step_role": "",
+          "locus_tag": "SPC02_0004",
+          "start": 1653,
+          "end": 3107,
+          "strand": "+",
+          "pseudo": false,
+          "category": "regulatory",
+          "product": "integral membrane regulatory protein Wzg",
+          "protein_id": "CAI32719.1",
+          "uniprot": "Q4K376",
+          "transferase_id": null
+        },
+        {
+          "gene": "wzh",
+          "step_role": "",
+          "locus_tag": "SPC02_0005",
+          "start": 3109,
+          "end": 3840,
+          "strand": "+",
+          "pseudo": false,
+          "category": "regulatory",
+          "product": "protein-tyrosine phosphatase Wzh",
+          "protein_id": "CAI32720.1",
+          "uniprot": "Q4JZ01",
+          "transferase_id": null
+        },
+        {
+          "gene": "wzd",
+          "step_role": "",
+          "locus_tag": "SPC02_0006",
+          "start": 3846,
+          "end": 4541,
+          "strand": "+",
+          "pseudo": false,
+          "category": "regulatory",
+          "product": "capsular polysaccharide biosynthesis protein Wzd",
+          "protein_id": "CAI32721.1",
+          "uniprot": "Q4JZ00",
+          "transferase_id": null
+        },
+        {
+          "gene": "wze",
+          "step_role": "",
+          "locus_tag": "SPC02_0007",
+          "start": 4551,
+          "end": 5231,
+          "strand": "+",
+          "pseudo": false,
+          "category": "regulatory",
+          "product": "tyrosine-protein kinase Wze",
+          "protein_id": "CAI32722.1",
+          "uniprot": "Q4K373",
+          "transferase_id": null
+        },
+        {
+          "gene": "wchA",
+          "step_role": "iGT",
+          "locus_tag": "SPC02_0008",
+          "start": 5246,
+          "end": 6613,
+          "strand": "+",
+          "pseudo": false,
+          "category": "igt",
+          "product": "undecaprenylphosphate glucosephosphotransferase WchA (initial sugar transferase)",
+          "protein_id": "CAI32723.1",
+          "uniprot": "Q4K372",
+          "transferase_id": "st2_wchA"
+        },
+        {
+          "gene": "wchF",
+          "step_role": "1GT",
+          "locus_tag": "SPC02_0009",
+          "start": 6645,
+          "end": 7829,
+          "strand": "+",
+          "pseudo": false,
+          "category": "gt",
+          "product": "putative rhamnosyl transferase WchF",
+          "protein_id": "CAI32724.1",
+          "uniprot": "Q4K371",
+          "transferase_id": "st2_wchF"
+        },
+        {
+          "gene": "wchG",
+          "step_role": "2GT",
+          "locus_tag": "SPC02_0010",
+          "start": 7846,
+          "end": 8766,
+          "strand": "+",
+          "pseudo": false,
+          "category": "gt",
+          "product": "putative glycosyl transferase",
+          "protein_id": "CAI32725.1",
+          "uniprot": "Q4K370",
+          "transferase_id": "st2_wchG"
+        },
+        {
+          "gene": "wchH",
+          "step_role": "3GT",
+          "locus_tag": "SPC02_0011",
+          "start": 8815,
+          "end": 9828,
+          "strand": "+",
+          "pseudo": false,
+          "category": "gt",
+          "product": "putative glycosyl transferase",
+          "protein_id": "CAI32726.1",
+          "uniprot": "Q4K369",
+          "transferase_id": "st2_wchH"
+        },
+        {
+          "gene": "wzy",
+          "step_role": "",
+          "locus_tag": "SPC02_0012",
+          "start": 9869,
+          "end": 11032,
+          "strand": "+",
+          "pseudo": false,
+          "category": "polymerase",
+          "product": "oligosaccharide repeat unit polymerase Wzy",
+          "protein_id": "CAI32727.1",
+          "uniprot": "Q4K368",
+          "transferase_id": null
+        },
+        {
+          "gene": "wchI",
+          "step_role": "4GT",
+          "locus_tag": "SPC02_0013",
+          "start": 11162,
+          "end": 12319,
+          "strand": "+",
+          "pseudo": false,
+          "category": "gt",
+          "product": "putative glycosyl transferase",
+          "protein_id": "CAI32728.1",
+          "uniprot": "Q4K367",
+          "transferase_id": "st2_wchI"
+        },
+        {
+          "gene": "wzx",
+          "step_role": "",
+          "locus_tag": "SPC02_0014",
+          "start": 12316,
+          "end": 13725,
+          "strand": "+",
+          "pseudo": false,
+          "category": "flippase",
+          "product": "flippase Wzx",
+          "protein_id": "CAI32729.1",
+          "uniprot": "Q4K366",
+          "transferase_id": null
+        },
+        {
+          "gene": "ugd",
+          "step_role": "",
+          "locus_tag": "SPC02_0015",
+          "start": 13761,
+          "end": 14999,
+          "strand": "+",
+          "pseudo": false,
+          "category": "precursor",
+          "product": "UDP-glucose 6-dehydrogenase Ugd",
+          "protein_id": "CAI32730.1",
+          "uniprot": "Q4K365",
+          "transferase_id": null
+        },
+        {
+          "gene": "glf",
+          "step_role": "",
+          "locus_tag": "SPC02_0016",
+          "start": 15028,
+          "end": 15633,
+          "strand": "+",
+          "pseudo": false,
+          "category": "precursor",
+          "product": "UDP-galactopyranose mutase Glf",
+          "protein_id": "CAI32731.1",
+          "uniprot": "Q4K364",
+          "transferase_id": null
+        },
+        {
+          "gene": "rmlA",
+          "step_role": "",
+          "locus_tag": "SPC02_0017",
+          "start": 15711,
+          "end": 16580,
+          "strand": "+",
+          "pseudo": false,
+          "category": "precursor",
+          "product": "glucose-1-phosphate thymidylyltransferase RmlA",
+          "protein_id": "CAI32732.1",
+          "uniprot": "Q4K363",
+          "transferase_id": null
+        },
+        {
+          "gene": "rmlC",
+          "step_role": "",
+          "locus_tag": "SPC02_0018",
+          "start": 16581,
+          "end": 17174,
+          "strand": "+",
+          "pseudo": false,
+          "category": "precursor",
+          "product": "dTDP-4-keto-6-deoxy-D-glucose 3,5-epimerase RmlC",
+          "protein_id": "CAI32733.1",
+          "uniprot": "Q4K362",
+          "transferase_id": null
+        },
+        {
+          "gene": "rmlB",
+          "step_role": "",
+          "locus_tag": "SPC02_0019",
+          "start": 17187,
+          "end": 18236,
+          "strand": "+",
+          "pseudo": false,
+          "category": "precursor",
+          "product": "dTDP-D-glucose 4,6-dehydratase RmlB",
+          "protein_id": "CAI32734.1",
+          "uniprot": "O54546",
+          "transferase_id": null
+        },
+        {
+          "gene": "rmlD",
+          "step_role": "",
+          "locus_tag": "SPC02_0020",
+          "start": 18302,
+          "end": 19153,
+          "strand": "+",
+          "pseudo": false,
+          "category": "precursor",
+          "product": "dTDP-4-keto-L-rhamnose reductase RmlD",
+          "protein_id": "CAI32735.1",
+          "uniprot": "O54665",
+          "transferase_id": null
+        },
+        {
+          "gene": "orf",
+          "step_role": "",
+          "locus_tag": "",
+          "start": 19229,
+          "end": 19636,
+          "strand": "+",
+          "pseudo": false,
+          "category": "other",
+          "product": "",
+          "protein_id": "",
+          "uniprot": "",
+          "transferase_id": null
+        },
+        {
+          "gene": "aliA",
+          "step_role": "",
+          "locus_tag": "SPC02_0022",
+          "start": 20555,
+          "end": 20602,
+          "strand": "+",
+          "pseudo": false,
+          "category": "flanking",
+          "product": "Flanking gene aliA",
+          "protein_id": "CAI32737.1",
+          "uniprot": "Q4JZ89",
+          "transferase_id": null
+        }
+      ]
+    }
+  ],
+  "transferases": [
+    {
+      "id": "st2_wchA",
+      "gene": "wchA",
+      "protein": "WchA",
+      "step_role": "iGT",
+      "step_order": 0,
+      "d39_alias": "Cps2E",
+      "d39_locus": "SPD_0319",
+      "serotype": "2",
+      "locus_accession": "CR931633",
+      "locus_tag": "SPC02_0008",
+      "protein_id": "CAI32723.1",
+      "uniprot": "Q4K372",
+      "af_uniprot_candidates": [
+        "Q4K372",
+        "P72515",
+        "Q04M72"
+      ],
+      "interpro": [
+        "IPR003362",
+        "IPR017475"
+      ],
+      "bentley_hg": "5",
+      "class_label": "Initiating PGT (iGT)",
+      "fold": "WbaP-like polytopic PGT (5 TM, PF02397)",
+      "cazy": "Non-CAZy (PGT)",
+      "mechanism": "Phosphoglycosyl transfer (Glc-1-P onto Und-P)",
+      "donor_nucleotide": "UDP-α-D-Glc",
+      "reactions": [
+        {
+          "donor": "d-Glcp",
+          "linkage": "α1-P",
+          "acceptor": "Und-P",
+          "acceptor_chain": [
+            {
+              "sugar": "Und-P"
+            }
+          ],
+          "product_chain": [
+            {
+              "sugar": "Und-PP"
+            },
+            {
+              "sugar": "d-Glcp",
+              "bond": "α1-P",
+              "is_new": true
+            }
+          ],
+          "product_label": "β-D-Glcp-PP-Und",
+          "tier": "experimentally confirmed",
+          "pmid": "15968057",
+          "note": "Initiates capsule repeat-unit assembly by transferring Glc-1-P to Und-P (Cartee et al. 2005)."
+        }
+      ],
+      "summary": "Polytopic WbaP-like initiating phosphoglycosyltransferase that attaches the first glucose-1-phosphate residue to undecaprenyl phosphate (Und-P). Shared across 81 of 105 functional Wzy-dependent pneumococcal serotypes.",
+      "length_aa": 455,
+      "relatives_tree": {
+        "method": "Initiating PGT Family Tree (Table S9, PF02397/IPR003362)",
+        "note": "Polytopic WbaP-like WchA (81 loci, UFBoot 100%) vs. four monotopic PglC-like PGT families across 105 functional loci.",
+        "root": {
+          "name": "PF02397 PGT Superfamily",
+          "children": [
+            {
+              "name": "Polytopic WbaP-like (UFBoot 100%)",
+              "children": [
+                {
+                  "name": "WchA (Serotype 2 — focus)",
+                  "serotypes": "81 loci (mean 83.6% id)",
+                  "reaction": "UDP-α-D-Glc → D-Glcp-PP-Und",
+                  "highlight": true
+                },
+                {
+                  "name": "WchA (Serogroup 6 / 19 / 23)",
+                  "serotypes": "6A–6H, 19A–19F, 23A–23F",
+                  "reaction": "UDP-α-D-Glc → D-Glcp-PP-Und"
+                },
+                {
+                  "name": "WchA (Serogroup 7 / 18 / 22)",
+                  "serotypes": "7A–7F, 18A–18F, 22A/22F",
+                  "reaction": "UDP-α-D-Glc → D-Glcp-PP-Und"
+                }
+              ]
+            },
+            {
+              "name": "Monotopic PglC-like",
+              "children": [
+                {
+                  "name": "WciI (UFBoot 100%)",
+                  "serotypes": "11 loci (4, 5, 12A/B/F, 25A/F, 38, 44, 45, 46)",
+                  "reaction": "UDP-D-HexpNAc → D-HexpNAc-PP-Und"
+                },
+                {
+                  "name": "Spr1655 (sister, UFBoot 97%)",
+                  "serotypes": "1 locus (Serotype 1)",
+                  "reaction": "UDP-AATGal → α-AATGalp-PP-Und"
+                },
+                {
+                  "name": "WcjG (UFBoot 100%)",
+                  "serotypes": "7 loci (10A–F, 33C)",
+                  "reaction": "UDP-α-D-Gal → β-D-Galp-PP-Und"
+                },
+                {
+                  "name": "WcjH (UFBoot 100%)",
+                  "serotypes": "5 loci (29, 35F, 39, 43, 47F)",
+                  "reaction": "UDP-α-D-Glc/Gal → β-D-Glcp/Galp-PP-Und"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "st2_wchF",
+      "gene": "wchF",
+      "protein": "WchF",
+      "step_role": "1GT",
+      "step_order": 1,
+      "d39_alias": "Cps2T",
+      "d39_locus": "SPD_0320",
+      "serotype": "2",
+      "locus_accession": "CR931633",
+      "locus_tag": "SPC02_0009",
+      "protein_id": "CAI32724.1",
+      "uniprot": "Q4K371",
+      "af_uniprot_candidates": [
+        "Q4K371",
+        "Q9L7R2",
+        "Q04M71"
+      ],
+      "interpro": [
+        "IPR001296",
+        "IPR015393"
+      ],
+      "bentley_hg": "15",
+      "class_label": "Glycosyltransferase (GT)",
+      "fold": "GT-B",
+      "cazy": "GT4",
+      "mechanism": "Inverting/retaining β1-4 rhamnosyltransferase",
+      "donor_nucleotide": "dTDP-β-L-Rha",
+      "reactions": [
+        {
+          "donor": "l-Rhap",
+          "linkage": "β1-4",
+          "acceptor": "β-d-Glcp-PP-Und",
+          "acceptor_chain": [
+            {
+              "sugar": "Und-PP"
+            },
+            {
+              "sugar": "d-Glcp"
+            }
+          ],
+          "product_chain": [
+            {
+              "sugar": "Und-PP"
+            },
+            {
+              "sugar": "d-Glcp"
+            },
+            {
+              "sugar": "l-Rhap",
+              "bond": "β1-4",
+              "is_new": true
+            }
+          ],
+          "product_label": "β-L-Rhap-(1→4)-β-D-Glcp-PP-Und",
+          "tier": "experimentally confirmed",
+          "pmid": "236092; 3242800",
+          "note": "Installs the first L-rhamnose onto Und-PP-Glc; shared across 22 solved single-glycoform serotypes (29 total loci)."
+        }
+      ],
+      "summary": "Conserved GT4/GT-B rhamnosyltransferase that initiates the rhamnose-rich trunk shared by 29 pneumococcal serotypes (including serogroups 2, 7, 17, 18, 22, 23, 24, 27, 28, and 32).",
+      "length_aa": 394,
+      "relatives_tree": {
+        "method": "Bentley HG15 / CAZy GT4 (GT-B) Rhamnosyltransferase Clade",
+        "note": "WchF is conserved across 29 serotypes in HG15, all installing L-Rhap β1-4 β-D-Glcp onto Und-PP-Glc.",
+        "root": {
+          "name": "CAZy GT4 (GT-B) · L-Rha / β-D-Glc Trunk",
+          "children": [
+            {
+              "name": "HG15 WchF Orthologs (29 serotypes)",
+              "children": [
+                {
+                  "name": "WchF (Serotype 2 — focus)",
+                  "serotypes": "Serotype 2 (D39)",
+                  "reaction": "L-Rhap β1-4 β-D-Glcp (confirmed)",
+                  "highlight": true
+                },
+                {
+                  "name": "WchF (Serogroup 7 & 40)",
+                  "serotypes": "7A, 7B, 7C, 7D, 7F, 40",
+                  "reaction": "L-Rhap β1-4 β-D-Glcp"
+                },
+                {
+                  "name": "WchF (Serogroup 17 & 22)",
+                  "serotypes": "17A, 17F, 22A, 22F",
+                  "reaction": "L-Rhap β1-4 β-D-Glcp"
+                },
+                {
+                  "name": "WchF (Serogroup 18 & 23)",
+                  "serotypes": "18A, 18B, 18C, 18F, 23A, 23B, 23F",
+                  "reaction": "L-Rhap β1-4 β-D-Glcp"
+                },
+                {
+                  "name": "WchF (Serogroup 24, 27, 28, 32, 48)",
+                  "serotypes": "24A/B/C/F, 27, 28A/F, 32A/F, 48",
+                  "reaction": "L-Rhap β1-4 β-D-Glcp"
+                }
+              ]
+            },
+            {
+              "name": "Divergent 1GTs on Und-PP-Glc (other families)",
+              "children": [
+                {
+                  "name": "WciB (GT111, GT-A)",
+                  "serotypes": "16 solved serotypes",
+                  "reaction": "D-Galf β1-3 β-D-Glcp"
+                },
+                {
+                  "name": "WchK (GT2, GT-A)",
+                  "serotypes": "13 solved serotypes",
+                  "reaction": "D-Galp β1-4 β-D-Glcp"
+                },
+                {
+                  "name": "WchO (GT26, GT-B)",
+                  "serotypes": "7 solved serotypes",
+                  "reaction": "D-ManpNAc β1-4 β-D-Glcp"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "st2_wchG",
+      "gene": "wchG",
+      "protein": "WchG",
+      "step_role": "2GT",
+      "step_order": 2,
+      "d39_alias": "Cps2F",
+      "d39_locus": "SPD_0321",
+      "serotype": "2",
+      "locus_accession": "CR931633",
+      "locus_tag": "SPC02_0010",
+      "protein_id": "CAI32725.1",
+      "uniprot": "Q4K370",
+      "af_uniprot_candidates": [
+        "Q4K370",
+        "Q9L7R1",
+        "Q04M70"
+      ],
+      "interpro": [
+        "IPR001173"
+      ],
+      "bentley_hg": "133",
+      "class_label": "Bifunctional Glycosyltransferase (GT)",
+      "fold": "GT-A",
+      "cazy": "GT2",
+      "mechanism": "Bifunctional α1-3 L-rhamnosyltransferase",
+      "donor_nucleotide": "dTDP-β-L-Rha",
+      "reactions": [
+        {
+          "donor": "l-Rhap",
+          "linkage": "α1-3",
+          "acceptor": "β-L-Rhap-(1→4)-β-D-Glcp-PP-Und",
+          "acceptor_chain": [
+            {
+              "sugar": "Und-PP"
+            },
+            {
+              "sugar": "d-Glcp"
+            },
+            {
+              "sugar": "l-Rhap",
+              "bond": "β1-4"
+            }
+          ],
+          "product_chain": [
+            {
+              "sugar": "Und-PP"
+            },
+            {
+              "sugar": "d-Glcp"
+            },
+            {
+              "sugar": "l-Rhap",
+              "bond": "β1-4"
+            },
+            {
+              "sugar": "l-Rhap",
+              "bond": "α1-3",
+              "is_new": true
+            }
+          ],
+          "product_label": "α-L-Rhap-(1→3)-β-L-Rhap-(1→4)-β-D-Glcp-PP-Und",
+          "tier": "experimentally confirmed",
+          "pmid": "236092; 3242800",
+          "note": "First catalytic step of bifunctional WchG (James et al. 2013)."
+        },
+        {
+          "donor": "l-Rhap",
+          "linkage": "α1-3",
+          "acceptor": "α-L-Rhap-(1→3)-β-L-Rhap-(1→4)-β-D-Glcp-PP-Und",
+          "acceptor_chain": [
+            {
+              "sugar": "Und-PP"
+            },
+            {
+              "sugar": "d-Glcp"
+            },
+            {
+              "sugar": "l-Rhap",
+              "bond": "β1-4"
+            },
+            {
+              "sugar": "l-Rhap",
+              "bond": "α1-3"
+            }
+          ],
+          "product_chain": [
+            {
+              "sugar": "Und-PP"
+            },
+            {
+              "sugar": "d-Glcp"
+            },
+            {
+              "sugar": "l-Rhap",
+              "bond": "β1-4"
+            },
+            {
+              "sugar": "l-Rhap",
+              "bond": "α1-3"
+            },
+            {
+              "sugar": "l-Rhap",
+              "bond": "α1-3",
+              "is_new": true
+            }
+          ],
+          "product_label": "α-L-Rhap-(1→3)-α-L-Rhap-(1→3)-β-L-Rhap-(1→4)-β-D-Glcp-PP-Und",
+          "tier": "experimentally confirmed",
+          "pmid": "236092; 3242800",
+          "note": "Second processive catalytic step of bifunctional WchG, extending the tri-rhamnose backbone (James et al. 2013)."
+        }
+      ],
+      "summary": "Biochemically verified bifunctional GT2/GT-A enzyme (James et al. 2013) that sequentially transfers two α1-3-linked L-rhamnose residues to complete the serotype 2 tetrasaccharide backbone.",
+      "length_aa": 306,
+      "relatives_tree": {
+        "method": "CAZy GT2 (GT-A) · L-Rha-Transferring Capsule GTs",
+        "note": "WchG (HG133) is unique to Serotype 2 and bifunctionally adds two α1-3 L-Rhap residues; shown alongside other GT2/GT-A rhamnosyltransferases acting downstream of WchF.",
+        "root": {
+          "name": "CAZy GT2 (GT-A) · Rhamnosyltransferases",
+          "children": [
+            {
+              "name": "HG133 (Bifunctional α1-3)",
+              "children": [
+                {
+                  "name": "WchG (Serotype 2 — focus)",
+                  "serotypes": "Serotype 2 (D39)",
+                  "reaction": "L-Rhap α1-3 β-L-Rhap & α1-3 α-L-Rhap (confirmed)",
+                  "highlight": true
+                }
+              ]
+            },
+            {
+              "name": "Monofunctional GT2 Rhamnosyltransferases (2GT/3GT)",
+              "children": [
+                {
+                  "name": "WchV (Serogroup 23)",
+                  "serotypes": "23A, 23B, 23F",
+                  "reaction": "L-Rhap α1-2 β-D-Galp"
+                },
+                {
+                  "name": "WciP (Serogroup 6 — specificity switch)",
+                  "serotypes": "6A (α1-3) vs 6B (α1-4)",
+                  "reaction": "L-Rhap α1-3/4 D-Rib-ol (Ser195Asn)"
+                },
+                {
+                  "name": "WcrV (Serogroup 17 — GT2+GT32 fusion)",
+                  "serotypes": "17A, 17F",
+                  "reaction": "D-Galp β1-4 & α1-3 β-L-Rhap (bifunctional)"
+                },
+                {
+                  "name": "WcwA (Serogroup 7 / 22)",
+                  "serotypes": "7A, 7F, 22A, 22F",
+                  "reaction": "D-Galp α1-3 β-L-Rhap"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "st2_wchH",
+      "gene": "wchH",
+      "protein": "WchH",
+      "step_role": "3GT",
+      "step_order": 3,
+      "d39_alias": "Cps2G",
+      "d39_locus": "SPD_0322",
+      "serotype": "2",
+      "locus_accession": "CR931633",
+      "locus_tag": "SPC02_0011",
+      "protein_id": "CAI32726.1",
+      "uniprot": "Q4K369",
+      "af_uniprot_candidates": [
+        "Q4K369",
+        "Q9L7R0",
+        "Q04M69"
+      ],
+      "interpro": [
+        "IPR001296"
+      ],
+      "bentley_hg": "134",
+      "class_label": "Glycosyltransferase (GT)",
+      "fold": "GT-B",
+      "cazy": "GT4",
+      "mechanism": "Retaining α1-2 glucosyltransferase (side branch)",
+      "donor_nucleotide": "UDP-α-D-Glc",
+      "reactions": [
+        {
+          "donor": "d-Glcp",
+          "linkage": "α1-2",
+          "acceptor": "α-L-Rhap-(1→3)-α-L-Rhap-(1→3)-β-L-Rhap-(1→4)-β-D-Glcp-PP-Und",
+          "acceptor_chain": [
+            {
+              "sugar": "Und-PP"
+            },
+            {
+              "sugar": "d-Glcp"
+            },
+            {
+              "sugar": "l-Rhap",
+              "bond": "β1-4"
+            },
+            {
+              "sugar": "l-Rhap",
+              "bond": "α1-3"
+            },
+            {
+              "sugar": "l-Rhap",
+              "bond": "α1-3"
+            }
+          ],
+          "product_chain": [
+            {
+              "sugar": "Und-PP"
+            },
+            {
+              "sugar": "d-Glcp"
+            },
+            {
+              "sugar": "l-Rhap",
+              "bond": "β1-4"
+            },
+            {
+              "sugar": "l-Rhap",
+              "bond": "α1-3"
+            },
+            {
+              "sugar": "l-Rhap",
+              "bond": "α1-3",
+              "branch": [
+                {
+                  "sugar": "d-Glcp",
+                  "bond": "α1-2",
+                  "is_new": true
+                }
+              ]
+            }
+          ],
+          "product_label": "α-D-Glcp-(1→2) branch on terminal α-L-Rhap",
+          "tier": "experimentally confirmed",
+          "pmid": "236092; 3242800",
+          "note": "Initiates the disaccharide side chain on the terminal α-L-Rhap of the serotype 2 backbone."
+        }
+      ],
+      "summary": "GT4/GT-B glucosyltransferase that installs the branching α1-2-linked D-glucose onto the terminal L-rhamnose of the serotype 2 repeat unit.",
+      "length_aa": 337,
+      "relatives_tree": {
+        "method": "CAZy GT4 (GT-B) · Retaining α-Glucosyltransferases",
+        "note": "WchH (HG134) installs the α1-2 D-Glcp branch on α-L-Rhap; shown with other GT4/GT-B retaining α-glucosyltransferases in Neon_v2.",
+        "root": {
+          "name": "CAZy GT4 (GT-B) · α-D-Glcp Transferases",
+          "children": [
+            {
+              "name": "HG134 (Branching α1-2 onto Rha)",
+              "children": [
+                {
+                  "name": "WchH (Serotype 2 — focus)",
+                  "serotypes": "Serotype 2 (D39)",
+                  "reaction": "D-Glcp α1-2 α-L-Rhap (confirmed)",
+                  "highlight": true
+                }
+              ]
+            },
+            {
+              "name": "Other Retaining GT4 α-D-Glcp GTs",
+              "children": [
+                {
+                  "name": "WciU (16F/28F vs 18A/28A)",
+                  "serotypes": "16F, 28F (Glc) vs 18A, 28A (GlcNAc)",
+                  "reaction": "D-Glcp/GlcNAc α1-3 β-L-Rhap"
+                },
+                {
+                  "name": "WciV (Serogroup 18)",
+                  "serotypes": "18A, 18B, 18C, 18F",
+                  "reaction": "D-Glcp α1-2 α-D-Galp"
+                },
+                {
+                  "name": "WcjA (Serogroup 36 switch)",
+                  "serotypes": "36A (Glc) vs 36B (Gal)",
+                  "reaction": "D-Glcp/Galp α1-3 β-D-ManpNAc"
+                },
+                {
+                  "name": "WcwC (Serogroup 22)",
+                  "serotypes": "22A, 22F",
+                  "reaction": "D-Glcp α1-3 α-L-Rhap"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "st2_wchI",
+      "gene": "wchI",
+      "protein": "WchI",
+      "step_role": "4GT",
+      "step_order": 4,
+      "d39_alias": "Cps2I",
+      "d39_locus": "SPD_0324",
+      "serotype": "2",
+      "locus_accession": "CR931633",
+      "locus_tag": "SPC02_0013",
+      "protein_id": "CAI32728.1",
+      "uniprot": "Q4K367",
+      "af_uniprot_candidates": [
+        "Q4K367",
+        "Q9L7Q8",
+        "Q04M67"
+      ],
+      "interpro": [
+        "IPR001296"
+      ],
+      "bentley_hg": "136",
+      "class_label": "Glycosyltransferase (GT)",
+      "fold": "GT-B",
+      "cazy": "GT4",
+      "mechanism": "Retaining α1-6 glucuronosyltransferase (side-branch cap)",
+      "donor_nucleotide": "UDP-α-D-GlcA",
+      "reactions": [
+        {
+          "donor": "d-GlcpA",
+          "linkage": "α1-6",
+          "acceptor": "[α-D-Glcp-(1→2)]-α-L-Rhap-(1→3)-α-L-Rhap-(1→3)-β-L-Rhap-(1→4)-β-D-Glcp-PP-Und",
+          "acceptor_chain": [
+            {
+              "sugar": "Und-PP"
+            },
+            {
+              "sugar": "d-Glcp"
+            },
+            {
+              "sugar": "l-Rhap",
+              "bond": "β1-4"
+            },
+            {
+              "sugar": "l-Rhap",
+              "bond": "α1-3"
+            },
+            {
+              "sugar": "l-Rhap",
+              "bond": "α1-3",
+              "branch": [
+                {
+                  "sugar": "d-Glcp",
+                  "bond": "α1-2"
+                }
+              ]
+            }
+          ],
+          "product_chain": [
+            {
+              "sugar": "Und-PP"
+            },
+            {
+              "sugar": "d-Glcp"
+            },
+            {
+              "sugar": "l-Rhap",
+              "bond": "β1-4"
+            },
+            {
+              "sugar": "l-Rhap",
+              "bond": "α1-3"
+            },
+            {
+              "sugar": "l-Rhap",
+              "bond": "α1-3",
+              "branch": [
+                {
+                  "sugar": "d-Glcp",
+                  "bond": "α1-2"
+                },
+                {
+                  "sugar": "d-GlcpA",
+                  "bond": "α1-6",
+                  "is_new": true
+                }
+              ]
+            }
+          ],
+          "product_label": "α-D-GlcpA-(1→6)-α-D-Glcp-(1→2) side branch (Complete Serotype 2 repeat unit)",
+          "tier": "tentatively assigned",
+          "pmid": "236092; 3242800",
+          "note": "Caps the serotype 2 side branch with negatively charged D-glucuronic acid supplied by Ugd."
+        }
+      ],
+      "summary": "GT4/GT-B glucuronosyltransferase that caps the α-D-Glcp side branch with α1-6-linked D-glucuronic acid, imparting the anionic surface charge of the serotype 2 capsule.",
+      "length_aa": 385,
+      "relatives_tree": {
+        "method": "CAZy GT4 (GT-B) · Glucuronosyltransferases (UDP-GlcA)",
+        "note": "WchI (HG136) transfers α-D-GlcpA onto α-D-Glcp; shown alongside other UDP-GlcA-using GT4/GT-B capsule enzymes in Neon_v2.",
+        "root": {
+          "name": "CAZy GT4 (GT-B) · Uronic Acid Transferases",
+          "children": [
+            {
+              "name": "HG136 (Side-branch α1-6 GlcA cap)",
+              "children": [
+                {
+                  "name": "WchI (Serotype 2 — focus)",
+                  "serotypes": "Serotype 2 (D39)",
+                  "reaction": "D-GlcpA α1-6 α-D-Glcp (tentative)",
+                  "highlight": true
+                }
+              ]
+            },
+            {
+              "name": "Other Uronic-Acid GT4 Enzymes",
+              "children": [
+                {
+                  "name": "WcjB (Serogroup 9)",
+                  "serotypes": "9A, 9L, 9N, 9V",
+                  "reaction": "D-GlcpA α1-3 α-D-Glcp"
+                },
+                {
+                  "name": "WcwB (Serogroup 22)",
+                  "serotypes": "22A, 22F",
+                  "reaction": "D-GlcpA β1-4 β-D-Glcp"
+                },
+                {
+                  "name": "WchB / WchD (Serotype 1 — ambiguous pair)",
+                  "serotypes": "Serotype 1",
+                  "reaction": "D-GalpA α1-3 α-D-GalpA / AATGal"
+                },
+                {
+                  "name": "WcyA (Serotype 38)",
+                  "serotypes": "Serotype 38 (25A/25F)",
+                  "reaction": "D-GalpA β1-3 α-D-GlcpNAc"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "network": {
+    "title": "WchA (Und-PP-Glc) Biosynthetic Tree — Serotype 2 Beta",
+    "note": "Authoritative Neon_v2 assignments. Serotype 2 is fully expanded end-to-end; sibling WchA 1GT trunks are shown as collapsed preview hubs ready for full 91-serotype propagation.",
+    "root": {
+      "id": "undp",
+      "label": "Und-P",
+      "subtitle": "Undecaprenyl phosphate",
+      "snfg_chain": [
+        {
+          "sugar": "Und-P"
+        }
+      ],
+      "children": [
+        {
+          "id": "undpp_glc",
+          "edge_enzyme": "WchA",
+          "edge_step": "iGT",
+          "edge_linkage": "α1-P",
+          "edge_tier": "experimentally confirmed",
+          "transferase_id": "st2_wchA",
+          "label": "β-D-Glcp-PP-Und",
+          "subtitle": "Shared by 69 solved WchA serotypes",
+          "snfg_chain": [
+            {
+              "sugar": "Und-PP"
+            },
+            {
+              "sugar": "d-Glcp"
+            }
+          ],
+          "children": [
+            {
+              "id": "st2_step1",
+              "edge_enzyme": "WchF",
+              "edge_step": "1GT",
+              "edge_linkage": "β1-4",
+              "edge_tier": "experimentally confirmed",
+              "transferase_id": "st2_wchF",
+              "label": "L-Rhap β1-4 D-Glcp",
+              "subtitle": "Shared trunk (22 solved serotypes)",
+              "snfg_chain": [
+                {
+                  "sugar": "Und-PP"
+                },
+                {
+                  "sugar": "d-Glcp"
+                },
+                {
+                  "sugar": "l-Rhap",
+                  "bond": "β1-4"
+                }
+              ],
+              "children": [
+                {
+                  "id": "st2_step2a",
+                  "edge_enzyme": "WchG",
+                  "edge_step": "2GT (step 1)",
+                  "edge_linkage": "α1-3",
+                  "edge_tier": "experimentally confirmed",
+                  "transferase_id": "st2_wchG",
+                  "label": "α-L-Rhap-(1→3)-β-L-Rhap",
+                  "subtitle": "Bifunctional WchG (1st transfer)",
+                  "snfg_chain": [
+                    {
+                      "sugar": "Und-PP"
+                    },
+                    {
+                      "sugar": "d-Glcp"
+                    },
+                    {
+                      "sugar": "l-Rhap",
+                      "bond": "β1-4"
+                    },
+                    {
+                      "sugar": "l-Rhap",
+                      "bond": "α1-3"
+                    }
+                  ],
+                  "children": [
+                    {
+                      "id": "st2_step2b",
+                      "edge_enzyme": "WchG",
+                      "edge_step": "2GT (step 2)",
+                      "edge_linkage": "α1-3",
+                      "edge_tier": "experimentally confirmed",
+                      "transferase_id": "st2_wchG",
+                      "label": "Tri-rhamnose backbone",
+                      "subtitle": "Bifunctional WchG (2nd transfer)",
+                      "snfg_chain": [
+                        {
+                          "sugar": "Und-PP"
+                        },
+                        {
+                          "sugar": "d-Glcp"
+                        },
+                        {
+                          "sugar": "l-Rhap",
+                          "bond": "β1-4"
+                        },
+                        {
+                          "sugar": "l-Rhap",
+                          "bond": "α1-3"
+                        },
+                        {
+                          "sugar": "l-Rhap",
+                          "bond": "α1-3"
+                        }
+                      ],
+                      "children": [
+                        {
+                          "id": "st2_step3",
+                          "edge_enzyme": "WchH",
+                          "edge_step": "3GT",
+                          "edge_linkage": "α1-2",
+                          "edge_tier": "experimentally confirmed",
+                          "transferase_id": "st2_wchH",
+                          "label": "+ α-D-Glcp branch",
+                          "subtitle": "Side-chain initiation",
+                          "snfg_chain": [
+                            {
+                              "sugar": "Und-PP"
+                            },
+                            {
+                              "sugar": "d-Glcp"
+                            },
+                            {
+                              "sugar": "l-Rhap",
+                              "bond": "β1-4"
+                            },
+                            {
+                              "sugar": "l-Rhap",
+                              "bond": "α1-3"
+                            },
+                            {
+                              "sugar": "l-Rhap",
+                              "bond": "α1-3",
+                              "branch": [
+                                {
+                                  "sugar": "d-Glcp",
+                                  "bond": "α1-2"
+                                }
+                              ]
+                            }
+                          ],
+                          "children": [
+                            {
+                              "id": "st2_leaf",
+                              "is_leaf": true,
+                              "serotype": "2",
+                              "edge_enzyme": "WchI",
+                              "edge_step": "4GT",
+                              "edge_linkage": "α1-6",
+                              "edge_tier": "tentatively assigned",
+                              "transferase_id": "st2_wchI",
+                              "label": "Serotype 2 (D39)",
+                              "subtitle": "Wzy: β1-3 · 6 residues · PMID 236092, 3242800",
+                              "snfg_chain": [
+                                {
+                                  "sugar": "Und-PP"
+                                },
+                                {
+                                  "sugar": "d-Glcp"
+                                },
+                                {
+                                  "sugar": "l-Rhap",
+                                  "bond": "β1-4"
+                                },
+                                {
+                                  "sugar": "l-Rhap",
+                                  "bond": "α1-3"
+                                },
+                                {
+                                  "sugar": "l-Rhap",
+                                  "bond": "α1-3",
+                                  "branch": [
+                                    {
+                                      "sugar": "d-Glcp",
+                                      "bond": "α1-2"
+                                    },
+                                    {
+                                      "sugar": "d-GlcpA",
+                                      "bond": "α1-6"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "preview_wchf_siblings",
+                  "is_preview": true,
+                  "edge_enzyme": "WcwA / WciU / WchV / WcxG ...",
+                  "edge_step": "2GT+",
+                  "edge_linkage": "21 other serotypes",
+                  "edge_tier": "preview",
+                  "label": "Serogroups 7, 17, 18, 22, 23, 24, 27, 28, 32",
+                  "subtitle": "Queued for Phase 2 propagation from Neon_v2",
+                  "snfg_chain": [
+                    {
+                      "sugar": "Und-PP"
+                    },
+                    {
+                      "sugar": "d-Glcp"
+                    },
+                    {
+                      "sugar": "l-Rhap",
+                      "bond": "β1-4"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "preview_wcib",
+              "is_preview": true,
+              "edge_enzyme": "WciB",
+              "edge_step": "1GT",
+              "edge_linkage": "β1-3",
+              "edge_tier": "preview",
+              "label": "D-Galf β1-3 D-Glcp (16 serotypes)",
+              "subtitle": "Serogroups 17, 20, 33, 34, 35, 41, 42 — Phase 2",
+              "snfg_chain": [
+                {
+                  "sugar": "Und-PP"
+                },
+                {
+                  "sugar": "d-Glcp"
+                },
+                {
+                  "sugar": "d-Galf",
+                  "bond": "β1-3"
+                }
+              ]
+            },
+            {
+              "id": "preview_wchk",
+              "is_preview": true,
+              "edge_enzyme": "WchK",
+              "edge_step": "1GT",
+              "edge_linkage": "β1-4",
+              "edge_tier": "preview",
+              "label": "D-Galp β1-4 D-Glcp (13 serotypes)",
+              "subtitle": "Serogroups 11, 13, 14, 15, 16A — Phase 2",
+              "snfg_chain": [
+                {
+                  "sugar": "Und-PP"
+                },
+                {
+                  "sugar": "d-Glcp"
+                },
+                {
+                  "sugar": "d-Galp",
+                  "bond": "β1-4"
+                }
+              ]
+            },
+            {
+              "id": "preview_wcho",
+              "is_preview": true,
+              "edge_enzyme": "WchO",
+              "edge_step": "1GT",
+              "edge_linkage": "β1-4",
+              "edge_tier": "preview",
+              "label": "D-ManpNAc β1-4 D-Glcp (7 serotypes)",
+              "subtitle": "Serogroups 9 & 19 — Phase 2",
+              "snfg_chain": [
+                {
+                  "sugar": "Und-PP"
+                },
+                {
+                  "sugar": "d-Glcp"
+                },
+                {
+                  "sugar": "d-ManpNAc",
+                  "bond": "β1-4"
+                }
+              ]
+            },
+            {
+              "id": "preview_wcin",
+              "is_preview": true,
+              "edge_enzyme": "WciNα / WciNβ / WciR",
+              "edge_step": "1GT",
+              "edge_linkage": "α1-3 / β1-4",
+              "edge_tier": "preview",
+              "label": "Serogroups 6 & 8 (11 serotypes)",
+              "subtitle": "Queued for Phase 2 propagation",
+              "snfg_chain": [
+                {
+                  "sugar": "Und-PP"
+                },
+                {
+                  "sugar": "d-Glcp"
+                },
+                {
+                  "sugar": "d-Galp",
+                  "bond": "α1-3"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "preview_other_pgts",
+          "is_preview": true,
+          "edge_enzyme": "WciI / WcjG / WcjH / Spr1655 / Synthases",
+          "edge_step": "iGT",
+          "edge_linkage": "22 solved serotypes",
+          "edge_tier": "preview",
+          "label": "Non-WchA Pathways (Fig. S2 branches)",
+          "subtitle": "Serotypes 1, 3, 4, 5, 10, 12, 29, 31, 33C, 35F, 37, 38, 39, 45, 47",
+          "snfg_chain": [
+            {
+              "sugar": "Und-P"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

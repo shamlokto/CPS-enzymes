@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CPS-enzymes — Pneumococcal Capsule Biosynthesis Atlas</title>
+<link rel="stylesheet" href="css/style.css">
+<script src="js/vendor/3Dmol-min.js"></script>
+</head>
+<body class="locked">
+
+<!-- Password Gate (BCEAD) -->
+<div class="gate" id="gate">
+  <form class="gatebox" id="gateform">
+    <div class="gate-eyebrow">Sham Lab (BCEAD) &middot; Beta Atlas</div>
+    <h1>CPS-enzymes</h1>
+    <p class="gateblurb">Interactive catalog of <em>Streptococcus pneumoniae</em> capsular polysaccharide transferases, biosynthetic pathways, and genetic loci (Neon_v2 dataset &middot; Serotype 2 beta).</p>
+    <label for="gatepw">Lab Password</label>
+    <input id="gatepw" type="password" autocomplete="current-password" spellcheck="false" placeholder="Enter password">
+    <button class="btn primary" type="submit">Unlock CPS-enzymes</button>
+    <p class="gatenote" id="gatenote"></p>
+  </form>
+</div>
+
+<!-- Top Navigation -->
+<header class="top">
+  <div class="top-inner">
+    <div class="brand" id="brand-home" role="button" tabindex="0">
+      <span class="logo">CPS-ENZYMES</span>
+      <span class="sub"><em>S. pneumoniae</em> Capsule Biosynthesis Atlas <span class="beta-pill">Serotype 2 Beta</span></span>
+    </div>
+
+    <nav class="topnav" role="tablist" aria-label="Primary sections">
+      <button class="navlink on" role="tab" aria-selected="true" data-tab="network">1. Biosynthetic Network</button>
+      <button class="navlink" role="tab" aria-selected="false" data-tab="catalog">2. Transferase Catalog</button>
+      <button class="navlink" role="tab" aria-selected="false" data-tab="locus">3. Genetic Organization</button>
+    </nav>
+
+    <div class="meta-chip" title="Authoritative dataset">Neon_v2 &middot; CR931633</div>
+  </div>
+</header>
+
+<main id="main" class="main-shell">
+
+  <!-- TAB 1: BIOSYNTHETIC NETWORK -->
+  <section id="panel-network" class="view-panel on">
+    <div class="panel-header">
+      <div>
+        <h1>Biosynthetic Assembly Network</h1>
+        <p class="lead">Step-by-step Lego assembly from Und-P through initiating PGT (<strong>iGT</strong>) and sequential glycosyltransferases (<strong>1GT–4GT</strong>). <strong>Click any product card</strong> to expand what enzymes can act next, or <strong>click any enzyme pill</strong> to open its full profile.</p>
+      </div>
+      <div class="toolbar">
+        <button class="btn" id="btn-expand-st2" type="button">Expand Serotype 2 Path</button>
+        <button class="btn" id="btn-collapse-all" type="button">Collapse All</button>
+        <button class="btn" id="btn-zoom-in" type="button" title="Zoom in">+ Zoom</button>
+        <button class="btn" id="btn-zoom-out" type="button" title="Zoom out">&minus; Zoom</button>
+        <button class="btn" id="btn-zoom-reset" type="button">Reset View</button>
+        <button class="btn primary" id="btn-export-net" type="button">Export SVG</button>
+      </div>
+    </div>
+
+    <div class="legend-bar">
+      <span class="leg-item"><span class="dot confirmed"></span>Experimentally confirmed</span>
+      <span class="leg-item"><span class="dot tentative"></span>Tentatively assigned</span>
+      <span class="leg-item"><span class="dot ambiguous"></span>Assigned with ambiguity</span>
+      <span class="leg-item"><span class="dot preview"></span>Phase 2 sibling trunks (91-serotype propagation)</span>
+      <span class="leg-sep"></span>
+      <span class="leg-snfg" id="snfg-mini-legend"></span>
+    </div>
+
+    <div class="network-stage" id="network-stage">
+      <svg id="network-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+  </section>
+
+  <!-- TAB 2: TRANSFERASE CATALOG -->
+  <section id="panel-catalog" class="view-panel">
+    <div class="panel-header">
+      <div>
+        <h1>Transferase Catalog</h1>
+        <p class="lead">Grouped by pathway step (<strong>iGT</strong>, <strong>1GT</strong>, <strong>2GT</strong>, <strong>3GT</strong>, <strong>4GT</strong>) with <em>W***</em> nomenclature, UniProt/NCBI accessions, AlphaFold 3D structures, SNFG reaction chemistry, and related-enzyme phylogeny.</p>
+      </div>
+      <div class="step-pills" id="step-pills"></div>
+    </div>
+
+    <div class="catalog-layout">
+      <aside class="enzyme-list" id="enzyme-list" aria-label="Transferase selector"></aside>
+      <article class="enzyme-detail" id="enzyme-detail"></article>
+    </div>
+  </section>
+
+  <!-- TAB 3: GENETIC ORGANIZATION -->
+  <section id="panel-locus" class="view-panel">
+    <div class="panel-header">
+      <div>
+        <h1>Genetic Organization of <em>cps</em> Loci</h1>
+        <p class="lead">Publication-style locus map drawn to true base-pair scale from GenBank deposits. <strong>Click any transferase gene</strong> (highlighted) to jump directly to its enzyme profile in the Transferase Catalog.</p>
+      </div>
+      <div class="toolbar">
+        <select id="serotype-select" class="select-input" aria-label="Select serotype"></select>
+        <button class="btn primary" id="btn-export-locus" type="button">Export SVG</button>
+      </div>
+    </div>
+
+    <div class="card locus-card">
+      <div class="locus-meta" id="locus-meta"></div>
+      <div class="locus-legend" id="locus-legend"></div>
+      <div class="locus-svg-wrap" id="locus-svg-wrap"></div>
+      <div class="locus-tooltip" id="locus-tooltip" hidden></div>
+    </div>
+
+    <div class="card">
+      <h2>Gene Inventory Table (Serotype 2 &middot; CR931633)</h2>
+      <div class="table-wrap">
+        <table class="data-table" id="locus-table">
+          <thead>
+            <tr>
+              <th>Step</th>
+              <th>Gene</th>
+              <th>Locus Tag</th>
+              <th>Coordinates (bp)</th>
+              <th>Category</th>
+              <th>Protein ID / UniProt</th>
+              <th>Product</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script src="js/snfg.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
