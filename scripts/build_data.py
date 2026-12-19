@@ -210,7 +210,7 @@ def main():
             "summary": "Conserved GT4/GT-B rhamnosyltransferase that initiates the rhamnose-rich trunk shared by 29 pneumococcal serotypes (including serogroups 2, 7, 17, 18, 22, 23, 24, 27, 28, and 32).",
         },
         "wchG": {
-            "step_role": "2GT",
+            "step_role": "2GT / 3GT",
             "step_order": 2,
             "d39_alias": "Cps2F",
             "d39_locus": "SPD_0321",
@@ -263,8 +263,8 @@ def main():
             "summary": "Biochemically verified bifunctional GT2/GT-A enzyme (James et al. 2013) that sequentially transfers two α1-3-linked L-rhamnose residues to complete the serotype 2 tetrasaccharide backbone.",
         },
         "wchH": {
-            "step_role": "3GT",
-            "step_order": 3,
+            "step_role": "4GT",
+            "step_order": 4,
             "d39_alias": "Cps2G",
             "d39_locus": "SPD_0322",
             "af_uniprot_candidates": ["Q4K369", "Q9L7R0", "Q04M69"],
@@ -299,8 +299,8 @@ def main():
             "summary": "GT4/GT-B glucosyltransferase that installs the branching α1-2-linked D-glucose onto the terminal L-rhamnose of the serotype 2 repeat unit.",
         },
         "wchI": {
-            "step_role": "4GT",
-            "step_order": 4,
+            "step_role": "5GT",
+            "step_order": 5,
             "d39_alias": "Cps2I",
             "d39_locus": "SPD_0324",
             "af_uniprot_candidates": ["Q4K367", "Q9L7Q8", "Q04M67"],
@@ -518,7 +518,7 @@ def main():
         "wzy": "polymerase", "wzx": "flippase",
         "ugd": "precursor", "glf": "precursor", "rmlA": "precursor", "rmlC": "precursor", "rmlB": "precursor", "rmlD": "precursor",
     }
-    step_badge = {"wchA": "iGT", "wchF": "1GT", "wchG": "2GT", "wchH": "3GT", "wchI": "4GT"}
+    step_badge = {"wchA": "iGT", "wchF": "1GT", "wchG": "2GT/3GT", "wchH": "4GT", "wchI": "5GT"}
     locus_genes = []
     for g in ft_genes:
         gn = g["gene"]
@@ -574,12 +574,12 @@ def main():
                                 {
                                     "id": "st2_step2a",
                                     "edge_enzyme": "WchG",
-                                    "edge_step": "2GT (step 1)",
+                                    "edge_step": "2GT",
                                     "edge_linkage": "α1-3",
                                     "edge_tier": "experimentally confirmed",
                                     "transferase_id": "st2_wchG",
                                     "label": "α-L-Rhap-(1→3)-β-L-Rhap",
-                                    "subtitle": "Bifunctional WchG (1st transfer)",
+                                    "subtitle": "Bifunctional WchG (2GT step)",
                                     "snfg_chain": [
                                         {"sugar": "Und-PP"}, {"sugar": "d-Glcp"},
                                         {"sugar": "l-Rhap", "bond": "β1-4"},
@@ -589,12 +589,12 @@ def main():
                                         {
                                             "id": "st2_step2b",
                                             "edge_enzyme": "WchG",
-                                            "edge_step": "2GT (step 2)",
+                                            "edge_step": "3GT",
                                             "edge_linkage": "α1-3",
                                             "edge_tier": "experimentally confirmed",
                                             "transferase_id": "st2_wchG",
                                             "label": "Tri-rhamnose backbone",
-                                            "subtitle": "Bifunctional WchG (2nd transfer)",
+                                            "subtitle": "Bifunctional WchG (3GT step)",
                                             "snfg_chain": [
                                                 {"sugar": "Und-PP"}, {"sugar": "d-Glcp"},
                                                 {"sugar": "l-Rhap", "bond": "β1-4"},
@@ -605,7 +605,7 @@ def main():
                                                 {
                                                     "id": "st2_step3",
                                                     "edge_enzyme": "WchH",
-                                                    "edge_step": "3GT",
+                                                    "edge_step": "4GT",
                                                     "edge_linkage": "α1-2",
                                                     "edge_tier": "experimentally confirmed",
                                                     "transferase_id": "st2_wchH",
@@ -623,12 +623,12 @@ def main():
                                                             "is_leaf": True,
                                                             "serotype": "2",
                                                             "edge_enzyme": "WchI",
-                                                            "edge_step": "4GT",
+                                                            "edge_step": "5GT",
                                                             "edge_linkage": "α1-6",
                                                             "edge_tier": "tentatively assigned",
                                                             "transferase_id": "st2_wchI",
                                                             "label": "Serotype 2 (D39)",
-                                                            "subtitle": "Wzy: β1-3 · 6 residues · PMID 236092, 3242800",
+                                                            "subtitle": "Wzy β1-3 · 6 residues",
                                                             "snfg_chain": [
                                                                 {"sugar": "Und-PP"}, {"sugar": "d-Glcp"},
                                                                 {"sugar": "l-Rhap", "bond": "β1-4"},
@@ -648,12 +648,12 @@ def main():
                                 {
                                     "id": "preview_wchf_siblings",
                                     "is_preview": True,
-                                    "edge_enzyme": "WcwA / WciU / WchV / WcxG ...",
+                                    "edge_enzyme": "WcwA / WciU / WchV",
                                     "edge_step": "2GT+",
                                     "edge_linkage": "21 other serotypes",
                                     "edge_tier": "preview",
-                                    "label": "Serogroups 7, 17, 18, 22, 23, 24, 27, 28, 32",
-                                    "subtitle": "Queued for Phase 2 propagation from Neon_v2",
+                                    "label": "21 WchF sibling serotypes",
+                                    "subtitle": "Serogroups 7, 17, 18, 22, 23, 24...",
                                     "snfg_chain": [{"sugar": "Und-PP"}, {"sugar": "d-Glcp"}, {"sugar": "l-Rhap", "bond": "β1-4"}]
                                 }
                             ]
@@ -699,7 +699,7 @@ def main():
                             "edge_linkage": "α1-3 / β1-4",
                             "edge_tier": "preview",
                             "label": "Serogroups 6 & 8 (11 serotypes)",
-                            "subtitle": "Queued for Phase 2 propagation",
+                            "subtitle": "Queued for Phase 2",
                             "snfg_chain": [{"sugar": "Und-PP"}, {"sugar": "d-Glcp"}, {"sugar": "d-Galp", "bond": "α1-3"}]
                         }
                     ]
@@ -707,12 +707,12 @@ def main():
                 {
                     "id": "preview_other_pgts",
                     "is_preview": True,
-                    "edge_enzyme": "WciI / WcjG / WcjH / Spr1655 / Synthases",
+                    "edge_enzyme": "WciI / WcjG / WcjH / Spr1655",
                     "edge_step": "iGT",
                     "edge_linkage": "22 solved serotypes",
                     "edge_tier": "preview",
-                    "label": "Non-WchA Pathways (Fig. S2 branches)",
-                    "subtitle": "Serotypes 1, 3, 4, 5, 10, 12, 29, 31, 33C, 35F, 37, 38, 39, 45, 47",
+                    "label": "Non-WchA Pathways (22 serotypes)",
+                    "subtitle": "Serotypes 1, 3, 4, 5, 10, 12, 29...",
                     "snfg_chain": [{"sugar": "Und-P"}]
                 }
             ]

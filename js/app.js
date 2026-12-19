@@ -84,9 +84,10 @@
     const stage = $("#network-stage");
     const root = DATA.network.root;
 
-    const COL_STEP = 390; // generous horizontal room: 224px card + 166px edge/pill gap = zero overlap!
-    const ROW_STEP = 144; // generous vertical room for branched SNFG cards
-    const CARD_W = 224;
+    const COL_STEP = 450; // generous room: 264px card + 186px edge/pill gap = zero text overflow or overlap!
+    const ROW_STEP = 158; // generous vertical room for branched SNFG cards
+    const CARD_W = 264;
+    const clip = (str, max) => (str && str.length > max ? str.slice(0, max - 1) + "…" : (str || ""));
 
     const nodes = [];
     const edges = [];
@@ -137,17 +138,19 @@
       const pathD = `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`;
       const dash = isPrev ? 'stroke-dasharray="5,4"' : "";
       const clickAttr = to.transferase_id ? `data-tf="${to.transferase_id}"` : "";
-      const pillW = 132;
-      // Place enzyme pill closer to target branch end when fanning out so sibling pills NEVER collide!
-      const pillX = x1 + (x2 - x1) * 0.54;
+      const topLine = clip(`${to.edge_step} · ${to.edge_enzyme}`, 25);
+      const botLine = clip(to.edge_linkage, 24);
+      const pillW = Math.max(118, Math.min(176, Math.max(topLine.length, botLine.length) * 6.5 + 22));
+      // Place enzyme pill cleanly in the open corridor between cards so it never touches a card or sibling pill
+      const pillX = x1 + (x2 - x1) * 0.52;
       const pillY = y1 + (y2 - y1) * 0.72;
       edgeSvg += `
         <g class="net-edge-hit" ${clickAttr}>
           <path d="${pathD}" fill="none" stroke="${col}" stroke-width="${isPrev ? 1.7 : 2.5}" ${dash}/>
           <polygon points="${x2},${y2} ${x2 - 8},${y2 - 4.5} ${x2 - 8},${y2 + 4.5}" fill="${col}"/>
-          <rect class="edge-pill" x="${pillX - pillW / 2}" y="${pillY - 19}" width="${pillW}" height="36" rx="7" fill="#ffffff" stroke="${col}" stroke-width="1.4"/>
-          <text x="${pillX}" y="${pillY - 3}" text-anchor="middle" font-size="10.8" font-weight="800" fill="#0f172a">${to.edge_step} &middot; ${to.edge_enzyme}</text>
-          <text x="${pillX}" y="${pillY + 11}" text-anchor="middle" font-size="9.8" font-weight="600" fill="${col}">${to.edge_linkage}</text>
+          <rect class="edge-pill" x="${pillX - pillW / 2}" y="${pillY - 19}" width="${pillW}" height="38" rx="7" fill="#ffffff" stroke="${col}" stroke-width="1.4"/>
+          <text x="${pillX}" y="${pillY - 3}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0f172a">${topLine}</text>
+          <text x="${pillX}" y="${pillY + 12}" text-anchor="middle" font-size="9.8" font-weight="600" fill="${col}">${botLine}</text>
         </g>`;
     });
 
@@ -156,26 +159,26 @@
       const isPrev = !!n.is_preview;
       const isLeaf = !!n.is_leaf;
       const hasBranch = n.snfg_chain && n.snfg_chain.some((s) => s.branch && s.branch.length);
-      const h = hasBranch ? 124 : 92;
+      const h = hasBranch ? 142 : 98;
       const yTop = n.y - h / 2;
       const stroke = isLeaf ? "#0f4c81" : (n.hasHiddenChildren ? "#0f4c81" : (isPrev ? "#cbd5e1" : "#94a3b8"));
       const fill = isLeaf ? "#eff6ff" : (isPrev ? "#f8fafc" : "#ffffff");
       const dash = isPrev ? 'stroke-dasharray="4,3"' : "";
-      const chainY = hasBranch ? (yTop + 68) : (yTop + 28);
+      const chainY = hasBranch ? (yTop + 82) : (yTop + 34);
       const canToggle = n.childCount > 0;
       const toggleAttr = canToggle ? `data-toggle="${n.id}"` : (n.transferase_id ? `data-tf="${n.transferase_id}"` : "");
 
       const actionBadge = canToggle
-        ? `<rect x="${n.x + CARD_W - 86}" y="${yTop + h - 22}" width="78" height="16" rx="8" fill="${n.hasHiddenChildren ? '#0f4c81' : '#e2e8f0'}"/>
-           <text x="${n.x + CARD_W - 47}" y="${yTop + h - 10.5}" text-anchor="middle" font-size="9" font-weight="700" fill="${n.hasHiddenChildren ? '#ffffff' : '#334155'}">${n.hasHiddenChildren ? `+ ${n.childCount} next` : "− collapse"}</text>`
+        ? `<rect x="${n.x + CARD_W - 86}" y="${yTop + h - 24}" width="78" height="17" rx="8" fill="${n.hasHiddenChildren ? '#0f4c81' : '#e2e8f0'}"/>
+           <text x="${n.x + CARD_W - 47}" y="${yTop + h - 12}" text-anchor="middle" font-size="9" font-weight="700" fill="${n.hasHiddenChildren ? '#ffffff' : '#334155'}">${n.hasHiddenChildren ? `+ ${n.childCount} next` : "− collapse"}</text>`
         : "";
 
       nodeSvg += `
         <g class="net-node" ${toggleAttr}>
           <rect class="node-card" x="${n.x}" y="${yTop}" width="${CARD_W}" height="${h}" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="${(isLeaf || n.hasHiddenChildren) ? 2 : 1.3}" ${dash}/>
-          ${n.snfg_chain ? window.SNFG.renderChainSVG(n.snfg_chain, n.x + 26, chainY, 7.5, 32) : ""}
-          <text x="${n.x + 12}" y="${yTop + h - 28}" font-size="11.5" font-weight="700" fill="${isPrev ? '#64748b' : '#0f172a'}">${n.label}</text>
-          <text x="${n.x + 12}" y="${yTop + h - 12}" font-size="9.5" fill="#64748b">${(n.subtitle || "").slice(0, 26)}</text>
+          ${n.snfg_chain ? window.SNFG.renderChainSVG(n.snfg_chain, n.x + 28, chainY, 7.5, 42) : ""}
+          <text x="${n.x + 12}" y="${yTop + h - 30}" font-size="11.5" font-weight="700" fill="${isPrev ? '#64748b' : '#0f172a'}">${clip(n.label, 34)}</text>
+          <text x="${n.x + 12}" y="${yTop + h - 13}" font-size="9.5" fill="#64748b">${clip(n.subtitle, canToggle ? 24 : 36)}</text>
           ${actionBadge}
         </g>`;
     });
@@ -495,7 +498,7 @@
       flanking:   { label: "Flanking (dexB/aliA)", color: "#cbd5e1", stroke: "#64748b" },
       regulatory: { label: "Regulation & Attachment (wzg–wze)", color: "#93c5fd", stroke: "#1d4ed8" },
       igt:        { label: "Initiating PGT (iGT)", color: "#0f4c81", stroke: "#082f49" },
-      gt:         { label: "Glycosyltransferases (1GT–4GT)", color: "#059669", stroke: "#064e3b" },
+      gt:         { label: "Glycosyltransferases (1GT–5GT)", color: "#059669", stroke: "#064e3b" },
       polymerase: { label: "Polymerase (wzy)", color: "#a855f7", stroke: "#581c87" },
       flippase:   { label: "Flippase (wzx)", color: "#ec4899", stroke: "#831843" },
       precursor:  { label: "Sugar Precursor Pathways", color: "#f59e0b", stroke: "#78350f" },

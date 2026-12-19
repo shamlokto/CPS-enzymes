@@ -79,8 +79,8 @@ window.SNFG = (() => {
     return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${st.fill}" stroke="${stroke}" stroke-width="1.4"/>`;
   }
 
-  /* Render a compact horizontal SNFG chain (with optional upward branch & highlight on is_new) */
-  function renderChainSVG(chain, x0, y0, r = 8, stepX = 34) {
+  /* Render a compact horizontal SNFG chain (with generous bond-label spacing so labels never touch symbols) */
+  function renderChainSVG(chain, x0, y0, r = 8, stepX = 44) {
     let svg = "";
     chain.forEach((item, idx) => {
       const x = x0 + idx * stepX;
@@ -88,9 +88,9 @@ window.SNFG = (() => {
         const px = x0 + (idx - 1) * stepX;
         const bondColor = item.is_new ? "#dc2626" : "#334155";
         const bondW = item.is_new ? 2.2 : 1.4;
-        svg += `<line x1="${px + r}" y1="${y0}" x2="${x - r}" y2="${y0}" stroke="${bondColor}" stroke-width="${bondW}"/>`;
+        svg += `<line x1="${px + r + 1}" y1="${y0}" x2="${x - r - 1}" y2="${y0}" stroke="${bondColor}" stroke-width="${bondW}"/>`;
         if (item.bond) {
-          svg += `<text x="${(px + x) / 2}" y="${y0 - 4}" text-anchor="middle" font-size="8.5" font-weight="700" fill="${bondColor}">${item.bond}</text>`;
+          svg += `<text x="${(px + x) / 2}" y="${y0 - 9}" text-anchor="middle" font-size="8.5" font-weight="700" fill="${bondColor}">${item.bond}</text>`;
         }
       }
       if (item.is_new) {
@@ -100,13 +100,13 @@ window.SNFG = (() => {
       if (item.branch && item.branch.length) {
         item.branch.forEach((b, bIdx) => {
           const bx = x;
-          const by = y0 - (bIdx + 1) * 28;
-          const pby = y0 - bIdx * 28;
+          const by = y0 - (bIdx + 1) * 34;
+          const pby = y0 - bIdx * 34;
           const bCol = b.is_new ? "#dc2626" : "#334155";
           const bW = b.is_new ? 2.2 : 1.4;
-          svg += `<line x1="${bx}" y1="${pby - r}" x2="${bx}" y2="${by + r}" stroke="${bCol}" stroke-width="${bW}"/>`;
+          svg += `<line x1="${bx}" y1="${pby - r - 1}" x2="${bx}" y2="${by + r + 1}" stroke="${bCol}" stroke-width="${bW}"/>`;
           if (b.bond) {
-            svg += `<text x="${bx + 16}" y="${(pby + by) / 2 + 3}" text-anchor="middle" font-size="8.5" font-weight="700" fill="${bCol}">${b.bond}</text>`;
+            svg += `<text x="${bx + 19}" y="${(pby + by) / 2 + 3}" text-anchor="middle" font-size="8.5" font-weight="700" fill="${bCol}">${b.bond}</text>`;
           }
           if (b.is_new) {
             svg += `<circle cx="${bx}" cy="${by}" r="${r + 4.5}" fill="rgba(220,38,38,0.14)" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="2.5,2"/>`;
@@ -122,43 +122,43 @@ window.SNFG = (() => {
   function renderReactionSVG(rxn, donorNuc) {
     const acc = rxn.acceptor_chain || [{ sugar: rxn.acceptor }];
     const prod = rxn.product_chain || [{ sugar: rxn.acceptor }, { sugar: rxn.donor, bond: rxn.linkage, is_new: true }];
-    const stepX = 32;
+    const stepX = 44;
     const r = 8.5;
     const maxBranch = Math.max(
       ...acc.map((s) => (s.branch ? s.branch.length : 0)),
       ...prod.map((s) => (s.branch ? s.branch.length : 0)),
       0
     );
-    const baseY = 34 + maxBranch * 28;
-    const h = baseY + 36;
+    const baseY = 38 + maxBranch * 34;
+    const h = baseY + 38;
 
-    const donorX = 36;
-    const plusX = 88;
-    const accX0 = 128;
-    const accEndX = accX0 + Math.max(0, acc.length - 1) * stepX + 18;
-    const arrowX1 = accEndX + 16;
-    const arrowX2 = arrowX1 + 66;
-    const prodX0 = arrowX2 + 34;
-    const prodEndX = prodX0 + Math.max(0, prod.length - 1) * stepX + 36;
-    const w = Math.max(540, prodEndX + 20);
+    const donorX = 40;
+    const plusX = 94;
+    const accX0 = 136;
+    const accEndX = accX0 + Math.max(0, acc.length - 1) * stepX + 20;
+    const arrowX1 = accEndX + 18;
+    const arrowX2 = arrowX1 + 70;
+    const prodX0 = arrowX2 + 38;
+    const prodEndX = prodX0 + Math.max(0, prod.length - 1) * stepX + 42;
+    const w = Math.max(580, prodEndX + 24);
 
     return `
       <svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px;display:block" xmlns="http://www.w3.org/2000/svg">
         <g>
           ${symbolSVG(rxn.donor, donorX, baseY, r + 1)}
-          <text x="${donorX}" y="${baseY + 24}" text-anchor="middle" font-size="10" font-weight="700" fill="#334155">${donorNuc || rxn.donor}</text>
+          <text x="${donorX}" y="${baseY + 25}" text-anchor="middle" font-size="10" font-weight="700" fill="#334155">${donorNuc || rxn.donor}</text>
 
           <text x="${plusX}" y="${baseY + 5}" text-anchor="middle" font-size="16" font-weight="700" fill="#64748b">+</text>
 
           ${renderChainSVG(acc, accX0, baseY, r, stepX)}
-          <text x="${(accX0 + accEndX - 18) / 2}" y="${baseY + 24}" text-anchor="middle" font-size="10" font-weight="600" fill="#475569">Full Acceptor</text>
+          <text x="${(accX0 + accEndX - 20) / 2}" y="${baseY + 25}" text-anchor="middle" font-size="10" font-weight="600" fill="#475569">Full Acceptor</text>
 
           <line x1="${arrowX1}" y1="${baseY}" x2="${arrowX2 - 8}" y2="${baseY}" stroke="#0f4c81" stroke-width="2"/>
           <polygon points="${arrowX2 - 8},${baseY - 4.5} ${arrowX2},${baseY} ${arrowX2 - 8},${baseY + 4.5}" fill="#0f4c81"/>
-          <text x="${(arrowX1 + arrowX2) / 2}" y="${baseY - 8}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0f4c81">${rxn.linkage}</text>
+          <text x="${(arrowX1 + arrowX2) / 2}" y="${baseY - 10}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0f4c81">${rxn.linkage}</text>
 
           ${renderChainSVG(prod, prodX0, baseY, r, stepX)}
-          <text x="${(prodX0 + prodEndX - 36) / 2}" y="${baseY + 24}" text-anchor="middle" font-size="10" font-weight="700" fill="#0f4c81">Product (new brick highlighted)</text>
+          <text x="${(prodX0 + prodEndX - 42) / 2}" y="${baseY + 25}" text-anchor="middle" font-size="10" font-weight="700" fill="#0f4c81">Product (new brick highlighted)</text>
         </g>
       </svg>`;
   }
