@@ -3,7 +3,7 @@
   const STORAGE_KEY = "cps_enzymes_unlocked_v1";
 
   let DATA = null;
-  let activeEnzymeId = "st2_wchA";
+  let activeEnzymeId = "st2_wcha";
   let currentViewer = null;
   let netState = { tx: 24, ty: 28, scale: 0.9, dragging: false, sx: 0, sy: 0 };
   let expandedNodes = new Set(["undp"]);

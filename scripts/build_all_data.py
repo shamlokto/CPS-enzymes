@@ -281,44 +281,56 @@ def main():
         ordered_events = []
 
         changed = True
+        last_enz = ""
         while remaining and changed:
             changed = False
             def prio(b):
                 bt = b["bond_type"]
-                if bt == "glycosidic": return 0
-                if bt == "phosphodiester": return 1
-                return 2
+                t_rank = 0 if bt == "glycosidic" else (1 if bt == "phosphodiester" else 2)
+                # Prefer continuing the same enzyme (bifunctional GTs like WchG, WcrV, WchO)
+                same_enz = 0 if (last_enz and b["assigned_enzymes"].strip().lower() == last_enz) else 1
+                return (t_rank, same_enz)
+
             remaining.sort(key=prio)
-            for b in list(remaining):
-                acc_full = b["acceptor"].strip()
-                acc_base = norm_sugar(acc_full)
-                match = None
-                for n in reversed(nodes):
-                    if n["sugar"].lower() == acc_full.lower():
-                        match = n; break
-                if match is None:
+            # Pass 1: EXACT anomer+sugar match across all remaining bonds; Pass 2: base sugar fallback
+            picked = None
+            for exact_only in (True, False):
+                for b in remaining:
+                    acc_full = b["acceptor"].strip().lower()
+                    acc_base = norm_sugar(acc_full)
+                    match = None
                     for n in reversed(nodes):
-                        if n["base"] == acc_base:
+                        if n["sugar"].lower() == acc_full:
                             match = n; break
-                if match is not None:
-                    # Snapshot acceptor BEFORE adding this residue
-                    acc_chain = tree_to_snfg_chain(nodes)
-                    lnk = b["linkage"].strip()
-                    anomer = "α-" if lnk.startswith("α") else ("β-" if lnk.startswith("β") else "")
-                    donor_raw = b["donor"].strip()
-                    donor_full = (anomer + donor_raw) if (anomer and not donor_raw.startswith(("α-", "β-"))) else donor_raw
-                    new_id = len(nodes)
-                    nodes.append({"id": new_id, "sugar": donor_full, "base": norm_sugar(donor_raw), "parent": match["id"], "bond": b})
-                    prod_chain = tree_to_snfg_chain(nodes, highlight_node_id=new_id)
-                    ordered_events.append({
-                        "bond": b,
-                        "new_node_id": new_id,
-                        "acceptor_chain": acc_chain,
-                        "product_chain": prod_chain,
-                    })
-                    remaining.remove(b)
-                    changed = True
+                    if match is None and not exact_only:
+                        for n in reversed(nodes):
+                            if n["base"] == acc_base:
+                                match = n; break
+                    if match is not None:
+                        picked = (b, match)
+                        break
+                if picked is not None:
                     break
+
+            if picked is not None:
+                b, match = picked
+                acc_chain = tree_to_snfg_chain(nodes)
+                lnk = b["linkage"].strip()
+                anomer = "α-" if lnk.startswith("α") else ("β-" if lnk.startswith("β") else "")
+                donor_raw = b["donor"].strip()
+                donor_full = (anomer + donor_raw) if (anomer and not donor_raw.startswith(("α-", "β-"))) else donor_raw
+                new_id = len(nodes)
+                nodes.append({"id": new_id, "sugar": donor_full, "base": norm_sugar(donor_raw), "parent": match["id"], "bond": b})
+                prod_chain = tree_to_snfg_chain(nodes, highlight_node_id=new_id)
+                ordered_events.append({
+                    "bond": b,
+                    "new_node_id": new_id,
+                    "acceptor_chain": acc_chain,
+                    "product_chain": prod_chain,
+                })
+                last_enz = b["assigned_enzymes"].strip().lower()
+                remaining.remove(b)
+                changed = True
 
         # Assign step labels: 1GT, 2GT, ... for glycosidic; PT for phosphodiester; Pyr/Ser for modifiers
         gt_num = 0
