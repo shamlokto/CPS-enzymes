@@ -2,12 +2,19 @@
   const EXPECTED_PW = "BCEAD";
   const STORAGE_KEY = "cps_enzymes_unlocked_v1";
 
+  const SP_INFO = {
+    spn: { abbr: "SPN", name: "S. pneumoniae", color: "#0f4c81" },
+    gbs: { abbr: "GBS", name: "S. agalactiae", color: "#0d9488" },
+    gas: { abbr: "GAS", name: "S. pyogenes", color: "#be123c" },
+  };
+
   let DATA = null;
-  let activeEnzymeId = "st2_wcha";
+  let activeEnzymeId = "spn_2_wcha";
   let currentViewer = null;
-  let netState = { tx: 24, ty: 28, scale: 0.9, dragging: false, sx: 0, sy: 0 };
+  let netState = { tx: 22, ty: 26, scale: 0.88, dragging: false, sx: 0, sy: 0 };
   let expandedNodes = new Set(["undp"]);
-  let catFilter = { step: "All", serotype: "All", query: "" };
+  let netSpeciesFilter = "all";
+  let catFilter = { species: "all", step: "All", serotype: "All", query: "" };
 
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -25,19 +32,12 @@
       loadApp();
     };
 
-    if (sessionStorage.getItem(STORAGE_KEY) === "1") {
-      unlock();
-      return;
-    }
+    if (sessionStorage.getItem(STORAGE_KEY) === "1") { unlock(); return; }
 
     form.addEventListener("submit", (e) => {
       e.preventDefault();
-      if (pwInput.value.trim() === EXPECTED_PW) {
-        unlock();
-      } else {
-        note.textContent = "Incorrect password. Please try again.";
-        pwInput.select();
-      }
+      if (pwInput.value.trim() === EXPECTED_PW) unlock();
+      else { note.textContent = "Incorrect password. Please try again."; pwInput.select(); }
     });
   }
 
@@ -46,12 +46,12 @@
     const res = await fetch("data/cps_data.json");
     DATA = await res.json();
 
-    $("#meta-pill").textContent = `${DATA.meta.total_serotypes} Serotypes · ${DATA.meta.total_transferases} Enzymes`;
+    $("#meta-pill").textContent = `${DATA.meta.species.length} Species · ${DATA.meta.total_serotypes} Loci · ${DATA.meta.total_transferases} Enzymes`;
     $("#snfg-mini-legend").innerHTML = window.SNFG.renderMiniLegend();
 
-    // Start with Serotype 2 path expanded as a clean default showcase!
-    const st2Path = DATA.network.serotype_paths["2"] || ["undp"];
-    expandedNodes = new Set(st2Path.slice(0, 2)); // Und-P + WchA open, showing 1GT trunks!
+    // Default open: Und-P + β-D-Glcp-PP-Und hub showing cross-species SPN + GBS trunks!
+    const st2Path = DATA.network.serotype_paths["SPN 2"] || ["undp"];
+    expandedNodes = new Set(st2Path.slice(0, 2));
 
     setupTabs();
     initNetworkControls();
@@ -76,7 +76,9 @@
     const found = DATA.transferases.find((t) => t.id === tfId);
     if (!found) return;
     activeEnzymeId = tfId;
-    catFilter = { step: "All", serotype: found.serotype, query: "" };
+    catFilter = { species: found.species, step: "All", serotype: found.serotype, query: "" };
+    $("#cat-species").value = found.species;
+    populateCatalogSerotypes();
     $("#cat-serotype").value = found.serotype;
     $("#cat-search").value = "";
     $$("#step-pills .step-pill").forEach((p) => p.classList.toggle("on", p.dataset.step === "All"));
@@ -85,9 +87,10 @@
     renderCatalogSelection();
   }
 
-  function openLocus(serotype) {
-    $("#serotype-select").value = serotype;
-    const stObj = DATA.serotypes.find((s) => s.serotype === serotype);
+  function openLocus(species, serotype) {
+    const key = `${species}::${serotype}`;
+    $("#serotype-select").value = key;
+    const stObj = DATA.serotypes.find((s) => s.species === species && s.serotype === serotype);
     if (stObj) renderLocus(stObj);
     switchTab("locus");
   }
@@ -97,17 +100,52 @@
     $("#brand-home").addEventListener("click", () => switchTab("network"));
   }
 
-  /* ================= TAB 1: BIOSYNTHETIC NETWORK (91 SOLVED SEROTYPES) ================= */
+  /* ================= TAB 1: UNIFIED CROSS-SPECIES BIOSYNTHETIC NETWORK ================= */
   function initNetworkControls() {
+    // Species filter pills
+    const pillsHost = $("#net-species-pills");
+    const spBtns = [
+      { code: "all", label: "All (3 spp.)" },
+      { code: "spn", label: "S. pneumoniae" },
+      { code: "gbs", label: "S. agalactiae (GBS)" },
+      { code: "gas", label: "S. pyogenes (GAS)" },
+    ];
+    pillsHost.innerHTML = spBtns.map((s, i) =>
+      `<button class="step-pill ${i === 0 ? 'on' : ''}" data-sp="${s.code}">${s.label}</button>`
+    ).join("");
+    pillsHost.querySelectorAll(".step-pill").forEach((b) => {
+      b.addEventListener("click", () => {
+        pillsHost.querySelectorAll(".step-pill").forEach((x) => x.classList.remove("on"));
+        b.classList.add("on");
+        netSpeciesFilter = b.dataset.sp;
+        // Auto-expand Und-P + root hub when filtering to a single species
+        if (netSpeciesFilter === "gbs") {
+          const p = DATA.network.serotype_paths["GBS III"] || ["undp"];
+          expandedNodes = new Set(p.slice(0, 2));
+        } else if (netSpeciesFilter === "gas") {
+          expandedNodes = new Set(DATA.network.serotype_paths["GAS HA"] || ["undp"]);
+        } else {
+          const p = DATA.network.serotype_paths["SPN 2"] || ["undp"];
+          expandedNodes = new Set(p.slice(0, 2));
+        }
+        renderNetwork();
+      });
+    });
+
+    // Trace serotype dropdown grouped by species
     const sel = $("#net-serotype-jump");
-    const solved = Object.keys(DATA.network.serotype_paths);
-    sel.innerHTML = `<option value="">Trace a serotype (91)…</option>` +
-      solved.map((st) => `<option value="${st}">Serotype ${st}</option>`).join("");
+    const keys = Object.keys(DATA.network.serotype_paths);
+    const grp = { SPN: [], GBS: [], GAS: [] };
+    keys.forEach((k) => { const p = k.split(" ")[0]; if (grp[p]) grp[p].push(k); });
+    sel.innerHTML = `<option value="">Trace a type (${keys.length})…</option>` +
+      `<optgroup label="S. agalactiae GBS (${grp.GBS.length})">${grp.GBS.map((k) => `<option value="${k}">${k}</option>`).join("")}</optgroup>` +
+      `<optgroup label="S. pyogenes GAS (${grp.GAS.length})">${grp.GAS.map((k) => `<option value="${k}">${k}</option>`).join("")}</optgroup>` +
+      `<optgroup label="S. pneumoniae (${grp.SPN.length})">${grp.SPN.map((k) => `<option value="${k}">${k}</option>`).join("")}</optgroup>`;
 
     sel.addEventListener("change", () => {
-      const st = sel.value;
-      if (!st) return;
-      const path = DATA.network.serotype_paths[st] || ["undp"];
+      const k = sel.value;
+      if (!k) return;
+      const path = DATA.network.serotype_paths[k] || ["undp"];
       expandedNodes = new Set(path);
       netState = { tx: 18, ty: 24, scale: 0.68, dragging: false, sx: 0, sy: 0 };
       renderNetwork();
@@ -121,8 +159,8 @@
     };
     $("#btn-zoom-in").onclick = () => { netState.scale = Math.min(2.2, netState.scale * 1.18); applyNetTransform(); };
     $("#btn-zoom-out").onclick = () => { netState.scale = Math.max(0.22, netState.scale * 0.85); applyNetTransform(); };
-    $("#btn-zoom-reset").onclick = () => { netState = { tx: 24, ty: 28, scale: 0.85, dragging: false, sx: 0, sy: 0 }; applyNetTransform(); };
-    $("#btn-export-net").onclick = () => downloadSVG($("#network-svg"), "CPS_enzymes_network.svg");
+    $("#btn-zoom-reset").onclick = () => { netState = { tx: 22, ty: 26, scale: 0.85, dragging: false, sx: 0, sy: 0 }; applyNetTransform(); };
+    $("#btn-export-net").onclick = () => downloadSVG($("#network-svg"), "CPS_enzymes_Streptococcus_network.svg");
 
     const stage = $("#network-stage");
     stage.onmousedown = (e) => {
@@ -152,8 +190,10 @@
 
     const COL_STEP = 385;
     const ROW_STEP = 132;
-    const CARD_W = 244;
+    const CARD_W = 248;
     const clip = (str, max) => (str && str.length > max ? str.slice(0, max - 1) + "…" : (str || ""));
+
+    const matchesSpecies = (n) => netSpeciesFilter === "all" || (n.species_list && n.species_list.includes(netSpeciesFilter));
 
     const nodes = [];
     const edges = [];
@@ -161,7 +201,7 @@
 
     function layout(node, depth) {
       const n = { ...node, depth, childrenLayout: [] };
-      const allChildren = node.children || [];
+      const allChildren = (node.children || []).filter(matchesSpecies);
       const isExpanded = expandedNodes.has(node.id);
       const visibleChildren = isExpanded ? allChildren : [];
 
@@ -201,9 +241,9 @@
       const mx = (x1 + x2) / 2;
       const pathD = `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`;
       const clickAttr = to.transferase_id ? `data-tf="${to.transferase_id}"` : "";
-      const topLine = clip(`${to.edge_step} · ${to.edge_enzyme}`, 20);
+      const topLine = clip(`${to.edge_step} · ${to.edge_enzyme}`, 21);
       const botLine = clip(to.edge_linkage, 20);
-      const pillW = Math.max(96, Math.min(132, Math.max(topLine.length, botLine.length) * 6.2 + 16));
+      const pillW = Math.max(96, Math.min(136, Math.max(topLine.length, botLine.length) * 6.2 + 16));
       const pillX = x1 + (x2 - x1) * 0.52;
       const pillY = y1 + (y2 - y1) * 0.72;
       edgeSvg += `
@@ -219,28 +259,36 @@
     let nodeSvg = "";
     nodes.forEach((n) => {
       const isLeaf = !!n.is_leaf;
+      const isCrossSp = !isLeaf && n.id !== "undp" && (n.species_list || []).length > 1;
+      const spColor = isLeaf && n.species ? (SP_INFO[n.species]?.color || "#0f4c81") : "#0f4c81";
       const chain = n.snfg_chain || [];
       const maxBranch = Math.max(...chain.map((s) => (s.branch ? s.branch.length : 0)), 0);
-      const h = maxBranch > 0 ? (92 + maxBranch * 28) : 88;
+      const h = maxBranch > 0 ? (92 + maxBranch * 28) : 90;
       const yTop = n.y - h / 2;
-      const stroke = isLeaf ? "#0f4c81" : (n.hasHiddenChildren ? "#0f4c81" : "#94a3b8");
-      const fill = isLeaf ? "#eff6ff" : "#ffffff";
+      const stroke = isLeaf ? spColor : (isCrossSp ? "#0d9488" : (n.hasHiddenChildren ? "#0f4c81" : "#94a3b8"));
+      const fill = isLeaf ? "#f8fafc" : (isCrossSp ? "#f0fdfa" : "#ffffff");
       const chainY = maxBranch > 0 ? (yTop + 26 + maxBranch * 28) : (yTop + 32);
       const canToggle = n.childCount > 0;
       const toggleAttr = canToggle ? `data-toggle="${n.id}"` : (n.transferase_id ? `data-tf="${n.transferase_id}"` : "");
 
-      // Auto-scale SNFG stepX so even 7-sugar backbones stay neatly inside CARD_W
       const stepX = chain.length > 5 ? Math.max(26, Math.floor((CARD_W - 44) / Math.max(1, chain.length - 1))) : 38;
       const rSym = chain.length > 5 ? 6.2 : 7.2;
 
+      const spPills = isLeaf && n.species
+        ? `<rect x="${n.x + CARD_W - 44}" y="${yTop + 6}" width="36" height="15" rx="4" fill="${spColor}"/><text x="${n.x + CARD_W - 26}" y="${yTop + 16.5}" text-anchor="middle" font-size="8.5" font-weight="800" fill="#fff">${SP_INFO[n.species].abbr}</text>`
+        : (isCrossSp
+          ? `<rect x="${n.x + CARD_W - 68}" y="${yTop + 6}" width="60" height="15" rx="4" fill="#0d9488"/><text x="${n.x + CARD_W - 38}" y="${yTop + 16.5}" text-anchor="middle" font-size="8" font-weight="800" fill="#fff">${n.species_list.map((c) => SP_INFO[c].abbr).join("+")}</text>`
+          : "");
+
       const actionBadge = canToggle
-        ? `<rect x="${n.x + CARD_W - 78}" y="${yTop + h - 22}" width="72" height="16" rx="8" fill="${n.hasHiddenChildren ? '#0f4c81' : '#e2e8f0'}"/>
-           <text x="${n.x + CARD_W - 42}" y="${yTop + h - 11}" text-anchor="middle" font-size="8.8" font-weight="700" fill="${n.hasHiddenChildren ? '#ffffff' : '#334155'}">${n.hasHiddenChildren ? `+ ${n.childCount} next` : "− hide"}</text>`
+        ? `<rect x="${n.x + CARD_W - 76}" y="${yTop + h - 22}" width="70" height="16" rx="8" fill="${n.hasHiddenChildren ? '#0f4c81' : '#e2e8f0'}"/>
+           <text x="${n.x + CARD_W - 41}" y="${yTop + h - 11}" text-anchor="middle" font-size="8.8" font-weight="700" fill="${n.hasHiddenChildren ? '#ffffff' : '#334155'}">${n.hasHiddenChildren ? `+ ${n.childCount} next` : "− hide"}</text>`
         : "";
 
       nodeSvg += `
         <g class="net-node" ${toggleAttr}>
-          <rect class="node-card" x="${n.x}" y="${yTop}" width="${CARD_W}" height="${h}" rx="9" fill="${fill}" stroke="${stroke}" stroke-width="${(isLeaf || n.hasHiddenChildren) ? 1.9 : 1.2}"/>
+          <rect class="node-card" x="${n.x}" y="${yTop}" width="${CARD_W}" height="${h}" rx="9" fill="${fill}" stroke="${stroke}" stroke-width="${(isLeaf || isCrossSp || n.hasHiddenChildren) ? 1.9 : 1.2}"/>
+          ${spPills}
           ${chain.length ? window.SNFG.renderChainSVG(chain, n.x + 24, chainY, rSym, stepX) : ""}
           <text x="${n.x + 10}" y="${yTop + h - 26}" font-size="11" font-weight="700" fill="#0f172a">${clip(n.label, 30)}</text>
           <text x="${n.x + 10}" y="${yTop + h - 11}" font-size="9.2" fill="#64748b">${clip(n.subtitle, canToggle ? 22 : 34)}</text>
@@ -274,8 +322,26 @@
     if (vp) vp.setAttribute("transform", `translate(${netState.tx}, ${netState.ty}) scale(${netState.scale})`);
   }
 
-  /* ================= TAB 2: TRANSFERASE CATALOG (505 TRANSFERASES) ================= */
+  /* ================= TAB 2: TRANSFERASE CATALOG (562 TRANSFERASES ACROSS 3 SPECIES) ================= */
+  function populateCatalogSerotypes() {
+    const stSel = $("#cat-serotype");
+    const list = DATA.transferases.filter((t) => catFilter.species === "all" || t.species === catFilter.species);
+    const sts = [...new Set(list.map((t) => t.serotype))];
+    stSel.innerHTML = `<option value="All">All types (${sts.length})</option>` +
+      sts.map((st) => `<option value="${st}">${st}</option>`).join("");
+  }
+
   function initCatalog() {
+    const spSel = $("#cat-species");
+    spSel.innerHTML = `<option value="all">All 3 Species</option>` +
+      DATA.meta.species.map((s) => `<option value="${s.code}">${s.short} (${s.abbr})</option>`).join("");
+    spSel.addEventListener("change", () => {
+      catFilter.species = spSel.value;
+      catFilter.serotype = "All";
+      populateCatalogSerotypes();
+      renderEnzymeList();
+    });
+
     const steps = ["All", "iGT", "1GT", "2GT", "3GT", "4GT", "5GT+", "PT", "Modifier"];
     const pillsHost = $("#step-pills");
     pillsHost.innerHTML = steps.map((s, i) => `<button class="step-pill ${i === 0 ? 'on' : ''}" data-step="${s}">${s}</button>`).join("");
@@ -288,21 +354,11 @@
       });
     });
 
-    const stSel = $("#cat-serotype");
-    const solvedSts = [...new Set(DATA.transferases.map((t) => t.serotype))];
-    stSel.innerHTML = `<option value="All">All 91 Solved Serotypes</option>` +
-      solvedSts.map((st) => `<option value="${st}">Serotype ${st}</option>`).join("");
-    stSel.value = "2";
-    catFilter.serotype = "2";
-    stSel.addEventListener("change", () => { catFilter.serotype = stSel.value; renderEnzymeList(); });
-
+    populateCatalogSerotypes();
+    $("#cat-serotype").addEventListener("change", (e) => { catFilter.serotype = e.target.value; renderEnzymeList(); });
     $("#cat-search").addEventListener("input", (e) => {
       catFilter.query = e.target.value.trim().toLowerCase();
-      if (catFilter.query && catFilter.serotype !== "All") {
-        // When typing a global search, search across all serotypes unless user narrows again
-        catFilter.serotype = "All";
-        stSel.value = "All";
-      }
+      if (catFilter.query) { catFilter.serotype = "All"; $("#cat-serotype").value = "All"; }
       renderEnzymeList();
     });
 
@@ -321,6 +377,7 @@
     const host = $("#enzyme-list");
     const q = catFilter.query;
     const list = DATA.transferases.filter((t) => {
+      if (catFilter.species !== "all" && t.species !== catFilter.species) return false;
       if (catFilter.serotype !== "All" && t.serotype !== catFilter.serotype) return false;
       if (catFilter.step !== "All") {
         if (catFilter.step === "5GT+") {
@@ -335,29 +392,26 @@
         }
       }
       if (q) {
-        const hay = `${t.gene} ${t.protein} ${t.serotype} ${t.cazy} ${t.fold} ${t.uniprot} ${t.protein_id} ${t.reactions.map((r) => r.product_label).join(" ")}`.toLowerCase();
+        const hay = `${t.species} ${SP_INFO[t.species].name} ${t.gene} ${t.protein} ${t.serotype} ${t.cazy} ${t.fold} ${t.uniprot} ${t.protein_id} ${t.reactions.map((r) => r.product_label).join(" ")}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
 
-    $("#catalog-count").textContent = `(${list.length} shown of ${DATA.transferases.length})`;
+    $("#catalog-count").textContent = `(${list.length} of ${DATA.transferases.length})`;
     const shown = list.slice(0, 120);
     host.innerHTML = shown.map((t) => `
       <button class="enzyme-item ${t.id === activeEnzymeId ? 'on' : ''}" data-id="${t.id}">
         <div class="ei-top">
           <span class="step-badge ${badgeClass(t.step_role)}">${t.step_role}</span>
-          <span class="ei-alias">ST ${t.serotype} ${t.uniprot ? `· ${t.uniprot}` : ""}</span>
+          <span class="sp-badge ${t.species}">${SP_INFO[t.species].abbr} ${t.serotype}</span>
         </div>
         <div class="ei-name">${t.protein} <span style="font-weight:400;font-size:12px;color:#64748b">(<em>${t.gene}</em>)</span></div>
         <div class="ei-meta">${t.cazy} &middot; ${t.fold}</div>
-      </button>`).join("") + (list.length > 120 ? `<div style="padding:8px;font-size:11.5px;color:#64748b;text-align:center">Showing first 120 of ${list.length} — narrow by serotype or search</div>` : "");
+      </button>`).join("") + (list.length > 120 ? `<div style="padding:8px;font-size:11.5px;color:#64748b;text-align:center">Showing first 120 of ${list.length} — filter by species or search</div>` : "");
 
     host.querySelectorAll(".enzyme-item").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        activeEnzymeId = btn.dataset.id;
-        renderCatalogSelection();
-      });
+      btn.addEventListener("click", () => { activeEnzymeId = btn.dataset.id; renderCatalogSelection(); });
     });
   }
 
@@ -365,9 +419,10 @@
     $$(".enzyme-item").forEach((b) => b.classList.toggle("on", b.dataset.id === activeEnzymeId));
     const tf = DATA.transferases.find((t) => t.id === activeEnzymeId) || DATA.transferases[0];
     const detail = $("#enzyme-detail");
+    const sp = SP_INFO[tf.species];
 
     const tierCls = (tier) => tier.includes("confirmed") ? "confirmed" : (tier.includes("ambiguity") ? "ambiguous" : "tentative");
-    const rxnHTML = tf.reactions.map((r, i) => `
+    const rxnHTML = tf.reactions.map((r) => `
       <div class="rxn-box">
         <div class="rxn-top">
           <strong>${r.step_label}: ${r.product_label}</strong>
@@ -381,8 +436,9 @@
       <div class="card">
         <div class="detail-head">
           <div class="detail-title">
+            <span class="sp-badge ${tf.species}" style="font-size:11.5px;padding:3px 8px">${sp.abbr}</span>
             <span class="step-badge ${badgeClass(tf.step_role)}" style="font-size:12px;padding:3px 9px">${tf.step_role}</span>
-            <h1>${tf.protein} <span style="font-weight:400;color:#475569">(<em>${tf.gene}</em> &middot; Serotype ${tf.serotype})</span></h1>
+            <h1>${tf.protein} <span style="font-weight:400;color:#475569">(<em>${tf.gene}</em> &middot; ${sp.name} ${tf.serotype})</span></h1>
           </div>
           <div class="toolbar">
             <button class="btn" id="btn-jump-net" type="button">Trace in Network</button>
@@ -397,7 +453,7 @@
           ${tf.length_aa ? `<span class="badge mono">${tf.length_aa} aa</span>` : ""}
         </div>
         <div class="id-grid">
-          <div class="id-cell"><span>Serotype / Locus</span><strong>ST ${tf.serotype} (${tf.locus_accession || "—"})</strong></div>
+          <div class="id-cell"><span>Species / Type</span><strong>${sp.abbr} ${tf.serotype} (${tf.locus_accession || "—"})</strong></div>
           <div class="id-cell"><span>Locus Tag</span><strong>${tf.locus_tag || "—"}</strong></div>
           <div class="id-cell"><span>NCBI Protein</span>${tf.protein_id ? `<a href="https://www.ncbi.nlm.nih.gov/protein/${tf.protein_id}" target="_blank" rel="noopener">${tf.protein_id} &nearr;</a>` : "<strong>—</strong>"}</div>
           <div class="id-cell"><span>UniProt</span>${tf.uniprot ? `<a href="https://www.uniprot.org/uniprotkb/${tf.uniprot}" target="_blank" rel="noopener">${tf.uniprot} &nearr;</a>` : "<strong>—</strong>"}</div>
@@ -430,16 +486,19 @@
       </div>
 
       <div class="card">
-        <h2>Related Enzymes Phylogeny (${tf.gene} Orthologs &amp; ${tf.cazy} Relatives)</h2>
+        <h2>Related Enzymes &amp; Cross-Species Homologs (${tf.gene} / ${tf.cazy})</h2>
         <div class="phylo-wrap" id="phylo-host"></div>
       </div>`;
 
-    $("#btn-jump-locus").onclick = () => openLocus(tf.serotype);
+    $("#btn-jump-locus").onclick = () => openLocus(tf.species, tf.serotype);
     $("#btn-jump-net").onclick = () => {
-      const path = DATA.network.serotype_paths[tf.serotype];
+      const dispKey = `${sp.abbr} ${tf.serotype}`;
+      const path = DATA.network.serotype_paths[dispKey];
       if (path) {
+        netSpeciesFilter = "all";
+        $$("#net-species-pills .step-pill").forEach((x) => x.classList.toggle("on", x.dataset.sp === "all"));
         expandedNodes = new Set(path);
-        $("#net-serotype-jump").value = tf.serotype;
+        $("#net-serotype-jump").value = dispKey;
         netState = { tx: 18, ty: 24, scale: 0.68, dragging: false, sx: 0, sy: 0 };
         renderNetwork();
       }
@@ -463,16 +522,13 @@
         const arr = await metaRes.json();
         if (arr && arr[0] && arr[0].pdbUrl) {
           const pdbRes = await fetch(arr[0].pdbUrl);
-          if (pdbRes.ok) {
-            pdbText = await pdbRes.text();
-            plddt = arr[0].globalMetricValue;
-          }
+          if (pdbRes.ok) { pdbText = await pdbRes.text(); plddt = arr[0].globalMetricValue; }
         }
       }
     } catch (_) {}
 
     if (!pdbText) {
-      status.innerHTML = `No precomputed AFDB entry for ${tf.uniprot}.<br><a href="https://alphafold.ebi.ac.uk/search/text/${tf.gene}%20Streptococcus%20pneumoniae" target="_blank" rel="noopener">Search ${tf.protein} on AlphaFold DB &nearr;</a>`;
+      status.innerHTML = `No precomputed AFDB entry for ${tf.uniprot}.<br><a href="https://alphafold.ebi.ac.uk/search/text/${tf.gene}%20Streptococcus" target="_blank" rel="noopener">Search ${tf.protein} on AlphaFold DB &nearr;</a>`;
       return;
     }
 
@@ -502,35 +558,32 @@
   }
 
   function renderDynamicPhyloTree(tf, host) {
+    const sp = SP_INFO[tf.species];
     const orthList = tf.ortholog_serotypes || [tf.serotype];
-    const orthRxns = tf.ortholog_reactions || [];
     const orthChildren = [
-      { name: `${tf.protein} (Serotype ${tf.serotype} — focus)`, sub: tf.reactions.map((r) => r.product_label).join("; ").slice(0, 62), highlight: true }
+      { name: `${tf.protein} (${sp.abbr} ${tf.serotype} — focus)`, sub: tf.reactions.map((r) => r.product_label).join("; ").slice(0, 62), highlight: true }
     ];
     if (orthList.length > 1) {
       const others = orthList.filter((s) => s !== tf.serotype);
-      orthChildren.push({
-        name: `${tf.protein} orthologs (${others.length} other serotypes)`,
-        sub: `ST ${others.slice(0, 10).join(", ")}${others.length > 10 ? "…" : ""}`
-      });
+      orthChildren.push({ name: `${sp.abbr} ${tf.protein} orthologs (${others.length} types)`, sub: `${others.slice(0, 10).join(", ")}${others.length > 10 ? "…" : ""}` });
     }
-    orthRxns.slice(1).forEach((orx) => {
-      orthChildren.push({ name: `Divergent ${tf.protein} specificity (${orx.count}x)`, sub: orx.rxn.slice(0, 62) });
-    });
+
+    const crossChildren = (tf.cross_species_homologs || []).map((c) => ({
+      name: `[Cross-species] ${SP_INFO[c.species].abbr} ${c.gene[0].toUpperCase() + c.gene.slice(1)} (${c.serotype})`,
+      sub: `Same bond: ${c.reaction}`,
+      cross: true
+    }));
 
     const sisterChildren = (tf.cazy_sisters || []).map((s) => ({
-      name: `${s.gene[0].toUpperCase() + s.gene.slice(1)} (ST ${s.serotype})`,
+      name: `${SP_INFO[s.species].abbr} ${s.gene[0].toUpperCase() + s.gene.slice(1)} (${s.serotype})`,
       sub: s.reaction
     }));
 
-    const root = {
-      name: `${tf.cazy} · ${tf.fold}`,
-      children: [
-        { name: `${tf.gene} family (${orthList.length} loci)`, children: orthChildren },
-        ...(sisterChildren.length ? [{ name: `Same-CAZy (${tf.cazy}) relatives`, children: sisterChildren }] : [])
-      ]
-    };
+    const branches = [{ name: `${sp.abbr} ${tf.gene} family`, children: orthChildren }];
+    if (crossChildren.length) branches.push({ name: "Cross-species functional homologs", children: crossChildren });
+    if (sisterChildren.length) branches.push({ name: `Same-CAZy (${tf.cazy}) relatives`, children: sisterChildren });
 
+    const root = { name: `${tf.cazy} · ${tf.fold}`, children: branches };
     const leaves = [];
     function countLeaves(n, depth) {
       n._depth = depth;
@@ -539,21 +592,24 @@
     }
     countLeaves(root, 0);
 
-    const rowH = 34, h = Math.max(130, leaves.length * rowH + 28), w = 880, colX = [18, 195, 390];
+    const rowH = 34, h = Math.max(130, leaves.length * rowH + 28), w = 880, colX = [18, 195, 395];
     let svg = "";
     function draw(n) {
       const x = colX[Math.min(n._depth, 2)], y = 22 + n._y * rowH;
       if (n.children) {
         n.children.forEach((c) => {
           const cx = colX[Math.min(c._depth, 2)], cy = 22 + c._y * rowH;
-          svg += `<path d="M ${x} ${y} L ${x} ${cy} L ${cx} ${cy}" fill="none" stroke="${c.highlight ? '#0f4c81' : '#94a3b8'}" stroke-width="${c.highlight ? 2.2 : 1.3}"/>`;
+          const lcol = c.highlight ? "#0f4c81" : (c.cross ? "#0d9488" : "#94a3b8");
+          svg += `<path d="M ${x} ${y} L ${x} ${cy} L ${cx} ${cy}" fill="none" stroke="${lcol}" stroke-width="${(c.highlight || c.cross) ? 2.2 : 1.3}"/>`;
           draw(c);
         });
       }
       if (!n.children || !n.children.length) {
-        svg += `<rect x="${x + 6}" y="${y - 13}" width="475" height="26" rx="5" fill="${n.highlight ? '#e0f2fe' : '#fff'}" stroke="${n.highlight ? '#0f4c81' : '#e2e8f0'}"/>`;
-        svg += `<circle cx="${x}" cy="${y}" r="3.5" fill="${n.highlight ? '#0f4c81' : '#64748b'}"/>`;
-        svg += `<text x="${x + 12}" y="${y - 1}" font-size="10.8" font-weight="${n.highlight ? 800 : 600}" fill="#0f172a">${n.name}</text>`;
+        const bg = n.highlight ? "#e0f2fe" : (n.cross ? "#f0fdfa" : "#fff");
+        const bd = n.highlight ? "#0f4c81" : (n.cross ? "#0d9488" : "#e2e8f0");
+        svg += `<rect x="${x + 6}" y="${y - 13}" width="470" height="26" rx="5" fill="${bg}" stroke="${bd}"/>`;
+        svg += `<circle cx="${x}" cy="${y}" r="3.5" fill="${n.highlight ? '#0f4c81' : (n.cross ? '#0d9488' : '#64748b')}"/>`;
+        svg += `<text x="${x + 12}" y="${y - 1}" font-size="10.8" font-weight="${(n.highlight || n.cross) ? 800 : 600}" fill="#0f172a">${n.name}</text>`;
         svg += `<text x="${x + 12}" y="${y + 9.5}" font-size="9.5" fill="#475569">${n.sub || ""}</text>`;
       } else {
         svg += `<circle cx="${x}" cy="${y}" r="3" fill="#475569"/><text x="${x + 6}" y="${y - 5}" font-size="10" font-weight="700" fill="#334155">${n.name}</text>`;
@@ -563,38 +619,46 @@
     host.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg">${svg}</svg>`;
   }
 
-  /* ================= TAB 3: GENETIC ORGANIZATION (ALL 107 SEROTYPES) ================= */
+  /* ================= TAB 3: GENETIC ORGANIZATION (118 STREPTOCOCCUS LOCI) ================= */
   function initLocusTab() {
     const sel = $("#serotype-select");
-    sel.innerHTML = DATA.serotypes.map((s) =>
-      `<option value="${s.serotype}">Serotype ${s.serotype} (${s.locus_accession || "SeroBAnk"}, ${(s.locus_length_bp / 1000).toFixed(1)} kb)${s.solved ? "" : " [unsolved/mixed]"}</option>`
-    ).join("");
-    sel.value = "2";
+    const bySp = { gbs: [], gas: [], spn: [] };
+    DATA.serotypes.forEach((s) => { if (bySp[s.species]) bySp[s.species].push(s); });
+
+    const opt = (s) => `<option value="${s.species}::${s.serotype}">${SP_INFO[s.species].abbr} ${s.serotype} (${s.locus_accession || "SeroBAnk"}, ${(s.locus_length_bp / 1000).toFixed(1)} kb)${s.solved ? "" : " [unsolved/mixed]"}</option>`;
+    sel.innerHTML =
+      `<optgroup label="S. agalactiae GBS (${bySp.gbs.length})">${bySp.gbs.map(opt).join("")}</optgroup>` +
+      `<optgroup label="S. pyogenes GAS (${bySp.gas.length})">${bySp.gas.map(opt).join("")}</optgroup>` +
+      `<optgroup label="S. pneumoniae (${bySp.spn.length})">${bySp.spn.map(opt).join("")}</optgroup>`;
+
+    sel.value = "spn::2";
     sel.addEventListener("change", () => {
-      const st = DATA.serotypes.find((x) => x.serotype === sel.value);
-      if (st) renderLocus(st);
+      const [sp, st] = sel.value.split("::");
+      const obj = DATA.serotypes.find((x) => x.species === sp && x.serotype === st);
+      if (obj) renderLocus(obj);
     });
-    renderLocus(DATA.serotypes.find((x) => x.serotype === "2") || DATA.serotypes[0]);
+    renderLocus(DATA.serotypes.find((x) => x.species === "spn" && x.serotype === "2") || DATA.serotypes[0]);
   }
 
   function renderLocus(st) {
+    const sp = SP_INFO[st.species];
     const CAT = {
       flanking:   { label: "Flanking", color: "#cbd5e1", stroke: "#64748b" },
-      regulatory: { label: "Regulatory (wzg–wze)", color: "#93c5fd", stroke: "#1d4ed8" },
+      regulatory: { label: "Regulatory", color: "#93c5fd", stroke: "#1d4ed8" },
       igt:        { label: "Initiating PGT (iGT)", color: "#0f4c81", stroke: "#082f49" },
-      gt:         { label: "GTs (1GT+)", color: "#059669", stroke: "#064e3b" },
-      pt:         { label: "Phosphotransferases (PT)", color: "#7c3aed", stroke: "#4c1d95" },
-      modifier:   { label: "Acetyl / Pyr / Ser Modifiers", color: "#ea580c", stroke: "#7c2d12" },
-      polymerase: { label: "Polymerase (wzy)", color: "#a855f7", stroke: "#581c87" },
-      flippase:   { label: "Flippase (wzx)", color: "#ec4899", stroke: "#831843" },
+      gt:         { label: "GTs / Synthase", color: "#059669", stroke: "#064e3b" },
+      pt:         { label: "Phosphotransferases", color: "#7c3aed", stroke: "#4c1d95" },
+      modifier:   { label: "Modifiers", color: "#ea580c", stroke: "#7c2d12" },
+      polymerase: { label: "Polymerase", color: "#a855f7", stroke: "#581c87" },
+      flippase:   { label: "Flippase", color: "#ec4899", stroke: "#831843" },
       precursor:  { label: "Precursor Pathways", color: "#f59e0b", stroke: "#78350f" },
       pseudo:     { label: "Pseudogene / MGE", color: "#e2e8f0", stroke: "#94a3b8" },
-      other:      { label: "Other / Hypothetical", color: "#94a3b8", stroke: "#475569" },
+      other:      { label: "Accessory / Other", color: "#94a3b8", stroke: "#475569" },
     };
 
-    $("#locus-table-title").textContent = `Gene Inventory — Serotype ${st.serotype} (${st.locus_accession || "SeroBAnk"})`;
+    $("#locus-table-title").textContent = `Gene Inventory — ${sp.name} ${st.serotype} (${st.locus_accession || "SeroBAnk"})`;
     $("#locus-meta").innerHTML = `
-      <span><strong>Serotype:</strong> ${st.serotype}</span>
+      <span><span class="sp-badge ${st.species}">${sp.abbr}</span> <strong>${sp.name} ${st.serotype}</strong></span>
       <span><strong>Accession:</strong> ${st.has_genbank_coords ? `<a href="https://www.ncbi.nlm.nih.gov/nuccore/${st.locus_accession}" target="_blank" rel="noopener">${st.locus_accession} &nearr;</a>` : (st.locus_accession || "SeroBAnk")}</span>
       <span><strong>Length:</strong> ${(st.locus_length_bp / 1000).toFixed(2)} kb</span>
       <span><strong>Repeat unit:</strong> ${st.solved ? `${st.repeat_unit_residues} residues, ${st.intra_repeat_bonds} bonds, Wzy ${st.wzy_bond}` : "Unsolved or mixed-glycoform"}</span>`;
@@ -608,7 +672,7 @@
     const midY = 86, arrowH = 24;
 
     let svg = `<line x1="${padL}" y1="${midY}" x2="${W - padR}" y2="${midY}" stroke="#475569" stroke-width="1.4"/>`;
-    const kbStep = st.locus_length_bp > 28000 ? 4 : 2;
+    const kbStep = st.locus_length_bp > 28000 ? 4 : (st.locus_length_bp < 6000 ? 1 : 2);
     for (let kb = 0; kb <= Math.floor(st.locus_length_bp / 1000); kb += kbStep) {
       const tx = padL + kb * 1000 * scale;
       svg += `<line x1="${tx}" y1="138" x2="${tx}" y2="145" stroke="#64748b" stroke-width="1.1"/>`;
@@ -657,7 +721,7 @@
       if (g.transferase_id) el.addEventListener("click", () => openEnzyme(g.transferase_id));
     });
 
-    $("#btn-export-locus").onclick = () => downloadSVG($("#locus-svg"), `Serotype_${st.serotype}_cps_locus.svg`);
+    $("#btn-export-locus").onclick = () => downloadSVG($("#locus-svg"), `${sp.abbr}_${st.serotype}_cps_locus.svg`);
 
     const tbody = $("#locus-table tbody");
     tbody.innerHTML = st.genes.map((g) => `

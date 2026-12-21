@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CPS-enzymes — Pneumococcal Capsule Biosynthesis Atlas</title>
+<title>CPS-enzymes — Streptococcus Capsule Biosynthesis Atlas</title>
 <link rel="stylesheet" href="css/style.css">
 <script src="js/vendor/3Dmol-min.js"></script>
 </head>
@@ -12,9 +12,9 @@
 <!-- Password Gate (BCEAD) -->
 <div class="gate" id="gate">
   <form class="gatebox" id="gateform">
-    <div class="gate-eyebrow">Sham Lab (BCEAD) &middot; Pneumococcal CPS Atlas</div>
+    <div class="gate-eyebrow">Sham Lab (BCEAD) &middot; Streptococcus CPS Atlas</div>
     <h1>CPS-enzymes</h1>
-    <p class="gateblurb">Interactive catalog of <em>Streptococcus pneumoniae</em> capsular polysaccharide transferases, biosynthetic pathways, and genetic loci across all 107 serotypes (Neon_v2 dataset).</p>
+    <p class="gateblurb">Interactive cross-species catalog of <em>Streptococcus</em> capsular polysaccharide transferases, biosynthetic pathways, and genetic loci (<em>S. pneumoniae</em>, <em>S. agalactiae</em> GBS, <em>S. pyogenes</em> GAS).</p>
     <label for="gatepw">Lab Password</label>
     <input id="gatepw" type="password" autocomplete="current-password" spellcheck="false" placeholder="Enter password">
     <button class="btn primary" type="submit">Unlock CPS-enzymes</button>
@@ -27,7 +27,7 @@
   <div class="top-inner">
     <div class="brand" id="brand-home" role="button" tabindex="0">
       <span class="logo">CPS-ENZYMES</span>
-      <span class="sub"><em>S. pneumoniae</em> Capsule Atlas <span class="beta-pill" id="meta-pill">107 Serotypes</span></span>
+      <span class="sub"><em>Streptococcus</em> Capsule Atlas <span class="beta-pill" id="meta-pill">3 Species &middot; 118 Loci</span></span>
     </div>
 
     <nav class="topnav" role="tablist" aria-label="Primary sections">
@@ -36,7 +36,7 @@
       <button class="navlink" role="tab" aria-selected="false" data-tab="locus">3. Genetic Organization</button>
     </nav>
 
-    <div class="meta-chip" title="Authoritative dataset">Neon_v2 &middot; 91 Solved / 107 Loci</div>
+    <div class="meta-chip" title="Authoritative dataset">Wave 1 &middot; SPN + GBS + GAS</div>
   </div>
 </header>
 
@@ -46,10 +46,11 @@
   <section id="panel-network" class="view-panel on">
     <div class="panel-header">
       <div>
-        <h1>Biosynthetic Assembly Network (91 Solved Serotypes)</h1>
-        <p class="lead">Click any <strong>product card</strong> to expand what enzymes can act next, pick a serotype to trace its path, or click any <strong>enzyme pill</strong> to open its catalog profile.</p>
+        <h1>Unified Biosynthetic Network (102 Solved Types)</h1>
+        <p class="lead">Shared <em>Streptococcus</em> Lego assembly from Und-P. Click any <strong>product card</strong> to expand next enzymes, filter by species, or click any <strong>enzyme pill</strong> to open its catalog profile.</p>
       </div>
       <div class="toolbar">
+        <div class="step-pills" id="net-species-pills"></div>
         <select id="net-serotype-jump" class="select-input" aria-label="Trace serotype path"></select>
         <button class="btn" id="btn-collapse-all" type="button">Reset to Und-P</button>
         <button class="btn" id="btn-zoom-in" type="button" title="Zoom in">+</button>
@@ -80,7 +81,8 @@
         <p class="lead">Filter by step (<strong>iGT</strong>, <strong>1GT–5GT+</strong>, <strong>PT</strong>, <strong>Modifier</strong>), serotype, gene, fold, or CAZy family. Click any enzyme for full SNFG acceptor/product chemistry, 3D AlphaFold model, and relatives.</p>
       </div>
       <div class="toolbar">
-        <input id="cat-search" type="search" class="search-input" placeholder="Search W***, serotype, CAZy, fold, sugar…">
+        <select id="cat-species" class="select-input" aria-label="Filter by species"></select>
+        <input id="cat-search" type="search" class="search-input" placeholder="Search gene, serotype, CAZy, fold, sugar…">
         <select id="cat-serotype" class="select-input" aria-label="Filter by serotype"></select>
       </div>
     </div>
@@ -97,7 +99,7 @@
   <section id="panel-locus" class="view-panel">
     <div class="panel-header">
       <div>
-        <h1>Genetic Organization (All 107 Serotypes)</h1>
+        <h1>Genetic Organization (118 <em>Streptococcus</em> Loci)</h1>
         <p class="lead">True base-pair scale locus maps from GenBank deposits. <strong>Click any transferase gene</strong> to open its enzyme profile in the Transferase Catalog.</p>
       </div>
       <div class="toolbar">

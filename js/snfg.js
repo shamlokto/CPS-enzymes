@@ -4,6 +4,7 @@ window.SNFG = (() => {
     const s = (raw || "").replace(/^[αβab]-/i, "").trim().toLowerCase();
     if (s === "und-p") return { shape: "undp", fill: "#e2e8f0" };
     if (s === "und-pp") return { shape: "undpp", fill: "#e2e8f0" };
+    if (s.includes("neup5ac") || s.includes("neu5ac") || s.includes("neupnac")) return { shape: "diamond-solid", fill: "#A54399" };
     if (s.includes("glcpn") || s === "d-glcpnac") return { shape: "square", fill: "#0072BC" };
     if (s.includes("galpn") || s === "d-galpnac") return { shape: "square", fill: "#FFD400" };
     if (s.includes("manpnaca")) return { shape: "diamond-top", fill: "#00A651", tag: "N" };
@@ -67,6 +68,12 @@ window.SNFG = (() => {
       const pts = `${cx},${cy - h} ${cx - r},${cy + h * 0.82} ${cx + r},${cy + h * 0.82}`;
       const extra = st.tag ? `<text x="${cx}" y="${cy+5}" text-anchor="middle" font-size="8" font-weight="800" fill="#fff">${st.tag}</text>` : "";
       return `<g><polygon points="${pts}" fill="${st.fill}" stroke="${stroke}" stroke-width="1.3"/>${extra}</g>`;
+    }
+    if (st.shape === "diamond-solid") {
+      // Official SNFG Neu5Ac (Sialic acid): solid purple diamond
+      const d = r * 1.18;
+      const pts = `${cx},${cy - d} ${cx + d},${cy} ${cx},${cy + d} ${cx - d},${cy}`;
+      return `<polygon points="${pts}" fill="${st.fill}" stroke="${stroke}" stroke-width="1.2"/>`;
     }
     if (st.shape === "diamond-top") {
       const d = r * 1.15;
@@ -174,7 +181,7 @@ window.SNFG = (() => {
     const items = [
       ["d-Glcp", "Glc"], ["d-Galp", "Gal"], ["d-Galf", "Galf"], ["l-Rhap", "Rha"],
       ["d-GlcpNAc", "GlcNAc"], ["d-ManpNAc", "ManNAc"], ["d-GlcpA", "GlcA"],
-      ["d-Rib-ol", "Rib-ol"], ["Gro", "Gro"], ["Cho", "Cho"]
+      ["d-Neup5Ac", "Neu5Ac"], ["d-Rib-ol", "Rib-ol"], ["Gro", "Gro"], ["Cho", "Cho"]
     ];
     return items.map(([k, lbl]) => `
       <span class="leg-item">
