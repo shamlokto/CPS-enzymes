@@ -97,6 +97,11 @@ body.locked > header, body.locked > main { display: none; }
 .btn:hover { background: var(--surface-2); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .btn.primary:hover { background: #0c3d69; }
+.focus-toggle {
+  display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600;
+  color: var(--text); background: var(--surface); border: 1px solid #cbd5e1;
+  padding: 5px 9px; border-radius: 6px; cursor: pointer; user-select: none;
+}
 .select-input, .search-input {
   padding: 5px 10px; border-radius: 6px; border: 1px solid #cbd5e1;
   background: var(--surface); font-size: 12.5px; font-weight: 600; color: var(--text); outline: none;

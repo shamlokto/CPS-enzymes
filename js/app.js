@@ -49,9 +49,8 @@
     $("#meta-pill").textContent = `${DATA.meta.species.length} Species · ${DATA.meta.total_serotypes} Loci · ${DATA.meta.total_transferases} Enzymes`;
     $("#snfg-mini-legend").innerHTML = window.SNFG.renderMiniLegend();
 
-    // Default open: Und-P + β-D-Glcp-PP-Und hub showing cross-species SPN + GBS trunks!
-    const st2Path = DATA.network.serotype_paths["SPN 2"] || ["undp"];
-    expandedNodes = new Set(st2Path.slice(0, 2));
+    // Start ultra-clean at Und-P only (just 6 initiation hubs visible — zero clutter on load!)
+    expandedNodes = new Set(["undp"]);
 
     setupTabs();
     initNetworkControls();
@@ -178,8 +177,21 @@
     window.onmouseup = () => { netState.dragging = false; };
     stage.onwheel = (e) => {
       e.preventDefault();
-      const factor = e.deltaY < 0 ? 1.1 : 0.9;
-      netState.scale = Math.max(0.22, Math.min(2.2, netState.scale * factor));
+      if (e.ctrlKey || e.metaKey) {
+        // Native MacBook trackpad pinch-to-zoom (centered around cursor!)
+        const rect = stage.getBoundingClientRect();
+        const cx = e.clientX - rect.left;
+        const cy = e.clientY - rect.top;
+        const factor = Math.exp(-e.deltaY * 0.01);
+        const nextScale = Math.max(0.25, Math.min(2.4, netState.scale * factor));
+        netState.tx = cx - (cx - netState.tx) * (nextScale / netState.scale);
+        netState.ty = cy - (cy - netState.ty) * (nextScale / netState.scale);
+        netState.scale = nextScale;
+      } else {
+        // Native MacBook trackpad two-finger swipe = smooth 2D panning!
+        netState.tx -= e.deltaX;
+        netState.ty -= e.deltaY;
+      }
       applyNetTransform();
     };
   }
@@ -188,18 +200,20 @@
     const svg = $("#network-svg");
     const root = DATA.network.root;
 
-    const COL_STEP = 385;
-    const ROW_STEP = 132;
-    const CARD_W = 248;
+    const COL_STEP = 470;
+    const ROW_STEP = 160;
+    const CARD_W = 290;
     const clip = (str, max) => (str && str.length > max ? str.slice(0, max - 1) + "…" : (str || ""));
 
     const matchesSpecies = (n) => netSpeciesFilter === "all" || (n.species_list && n.species_list.includes(netSpeciesFilter));
 
     const nodes = [];
     const edges = [];
+    const parentById = {};
     let leafRow = 0;
 
-    function layout(node, depth) {
+    function layout(node, depth, parentId) {
+      if (parentId) parentById[node.id] = parentId;
       const n = { ...node, depth, childrenLayout: [] };
       const allChildren = (node.children || []).filter(matchesSpecies);
       const isExpanded = expandedNodes.has(node.id);
@@ -209,7 +223,7 @@
         n.row = leafRow++;
       } else {
         visibleChildren.forEach((c) => {
-          const cn = layout(c, depth + 1);
+          const cn = layout(c, depth + 1, node.id);
           n.childrenLayout.push(cn);
           edges.push({ from: n, to: cn });
         });
@@ -217,12 +231,12 @@
       }
       n.hasHiddenChildren = allChildren.length > 0 && !isExpanded;
       n.childCount = allChildren.length;
-      n.x = 18 + depth * COL_STEP;
-      n.y = 78 + n.row * ROW_STEP;
+      n.x = 22 + depth * COL_STEP;
+      n.y = 92 + n.row * ROW_STEP;
       nodes.push(n);
       return n;
     }
-    layout(root, 0);
+    layout(root, 0, null);
 
     const tierColor = (tier) => {
       if (tier === "experimentally confirmed") return "#059669";
@@ -236,23 +250,24 @@
       const col = tierColor(to.edge_tier);
       const x1 = from.x + CARD_W;
       const y1 = from.y;
-      const x2 = to.x - 4;
+      const x2 = to.x - 5;
       const y2 = to.y;
       const mx = (x1 + x2) / 2;
       const pathD = `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`;
       const clickAttr = to.transferase_id ? `data-tf="${to.transferase_id}"` : "";
-      const topLine = clip(`${to.edge_step} · ${to.edge_enzyme}`, 21);
-      const botLine = clip(to.edge_linkage, 20);
-      const pillW = Math.max(96, Math.min(136, Math.max(topLine.length, botLine.length) * 6.2 + 16));
+      const topLine = clip(`${to.edge_step} · ${to.edge_enzyme}`, 20);
+      const botLine = clip(to.edge_linkage, 18);
+      const pillW = Math.max(114, Math.min(162, Math.max(topLine.length, botLine.length) * 7.2 + 22));
+      // Place pill cleanly near target entry so fanned sibling edges NEVER collide!
       const pillX = x1 + (x2 - x1) * 0.52;
-      const pillY = y1 + (y2 - y1) * 0.72;
+      const pillY = y1 + (y2 - y1) * 0.78;
       edgeSvg += `
         <g class="net-edge-hit" ${clickAttr}>
-          <path d="${pathD}" fill="none" stroke="${col}" stroke-width="2.2"/>
-          <polygon points="${x2},${y2} ${x2 - 7},${y2 - 4} ${x2 - 7},${y2 + 4}" fill="${col}"/>
-          <rect class="edge-pill" x="${pillX - pillW / 2}" y="${pillY - 17}" width="${pillW}" height="34" rx="6" fill="#ffffff" stroke="${col}" stroke-width="1.3"/>
-          <text x="${pillX}" y="${pillY - 2}" text-anchor="middle" font-size="10" font-weight="800" fill="#0f172a">${topLine}</text>
-          <text x="${pillX}" y="${pillY + 11}" text-anchor="middle" font-size="9.2" font-weight="600" fill="${col}">${botLine}</text>
+          <path d="${pathD}" fill="none" stroke="${col}" stroke-width="2.4"/>
+          <polygon points="${x2},${y2} ${x2 - 8},${y2 - 4.5} ${x2 - 8},${y2 + 4.5}" fill="${col}"/>
+          <rect class="edge-pill" x="${pillX - pillW / 2}" y="${pillY - 21}" width="${pillW}" height="42" rx="7" fill="#ffffff" stroke="${col}" stroke-width="1.5"/>
+          <text x="${pillX}" y="${pillY - 3}" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">${topLine}</text>
+          <text x="${pillX}" y="${pillY + 13}" text-anchor="middle" font-size="11" font-weight="700" fill="${col}">${botLine}</text>
         </g>`;
     });
 
@@ -263,35 +278,35 @@
       const spColor = isLeaf && n.species ? (SP_INFO[n.species]?.color || "#0f4c81") : "#0f4c81";
       const chain = n.snfg_chain || [];
       const maxBranch = Math.max(...chain.map((s) => (s.branch ? s.branch.length : 0)), 0);
-      const h = maxBranch > 0 ? (92 + maxBranch * 28) : 90;
+      const h = maxBranch > 0 ? (108 + maxBranch * 34) : 106;
       const yTop = n.y - h / 2;
       const stroke = isLeaf ? spColor : (isCrossSp ? "#0d9488" : (n.hasHiddenChildren ? "#0f4c81" : "#94a3b8"));
       const fill = isLeaf ? "#f8fafc" : (isCrossSp ? "#f0fdfa" : "#ffffff");
-      const chainY = maxBranch > 0 ? (yTop + 26 + maxBranch * 28) : (yTop + 32);
+      const chainY = maxBranch > 0 ? (yTop + 30 + maxBranch * 34) : (yTop + 38);
       const canToggle = n.childCount > 0;
       const toggleAttr = canToggle ? `data-toggle="${n.id}"` : (n.transferase_id ? `data-tf="${n.transferase_id}"` : "");
 
-      const stepX = chain.length > 5 ? Math.max(26, Math.floor((CARD_W - 44) / Math.max(1, chain.length - 1))) : 38;
-      const rSym = chain.length > 5 ? 6.2 : 7.2;
+      const stepX = chain.length > 5 ? Math.max(30, Math.floor((CARD_W - 48) / Math.max(1, chain.length - 1))) : 44;
+      const rSym = chain.length > 5 ? 7.2 : 8.5;
 
       const spPills = isLeaf && n.species
-        ? `<rect x="${n.x + CARD_W - 44}" y="${yTop + 6}" width="36" height="15" rx="4" fill="${spColor}"/><text x="${n.x + CARD_W - 26}" y="${yTop + 16.5}" text-anchor="middle" font-size="8.5" font-weight="800" fill="#fff">${SP_INFO[n.species].abbr}</text>`
+        ? `<rect x="${n.x + CARD_W - 48}" y="${yTop + 6}" width="40" height="18" rx="4" fill="${spColor}"/><text x="${n.x + CARD_W - 28}" y="${yTop + 18.5}" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">${SP_INFO[n.species].abbr}</text>`
         : (isCrossSp
-          ? `<rect x="${n.x + CARD_W - 68}" y="${yTop + 6}" width="60" height="15" rx="4" fill="#0d9488"/><text x="${n.x + CARD_W - 38}" y="${yTop + 16.5}" text-anchor="middle" font-size="8" font-weight="800" fill="#fff">${n.species_list.map((c) => SP_INFO[c].abbr).join("+")}</text>`
+          ? `<rect x="${n.x + CARD_W - 76}" y="${yTop + 6}" width="68" height="18" rx="4" fill="#0d9488"/><text x="${n.x + CARD_W - 42}" y="${yTop + 18.5}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#fff">${n.species_list.map((c) => SP_INFO[c].abbr).join("+")}</text>`
           : "");
 
       const actionBadge = canToggle
-        ? `<rect x="${n.x + CARD_W - 76}" y="${yTop + h - 22}" width="70" height="16" rx="8" fill="${n.hasHiddenChildren ? '#0f4c81' : '#e2e8f0'}"/>
-           <text x="${n.x + CARD_W - 41}" y="${yTop + h - 11}" text-anchor="middle" font-size="8.8" font-weight="700" fill="${n.hasHiddenChildren ? '#ffffff' : '#334155'}">${n.hasHiddenChildren ? `+ ${n.childCount} next` : "− hide"}</text>`
+        ? `<rect x="${n.x + CARD_W - 86}" y="${yTop + h - 26}" width="78" height="19" rx="9" fill="${n.hasHiddenChildren ? '#0f4c81' : '#e2e8f0'}"/>
+           <text x="${n.x + CARD_W - 47}" y="${yTop + h - 13}" text-anchor="middle" font-size="10.2" font-weight="700" fill="${n.hasHiddenChildren ? '#ffffff' : '#334155'}">${n.hasHiddenChildren ? `+ ${n.childCount} next` : "− hide"}</text>`
         : "";
 
       nodeSvg += `
         <g class="net-node" ${toggleAttr}>
-          <rect class="node-card" x="${n.x}" y="${yTop}" width="${CARD_W}" height="${h}" rx="9" fill="${fill}" stroke="${stroke}" stroke-width="${(isLeaf || isCrossSp || n.hasHiddenChildren) ? 1.9 : 1.2}"/>
+          <rect class="node-card" x="${n.x}" y="${yTop}" width="${CARD_W}" height="${h}" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="${(isLeaf || isCrossSp || n.hasHiddenChildren) ? 2 : 1.3}"/>
           ${spPills}
-          ${chain.length ? window.SNFG.renderChainSVG(chain, n.x + 24, chainY, rSym, stepX) : ""}
-          <text x="${n.x + 10}" y="${yTop + h - 26}" font-size="11" font-weight="700" fill="#0f172a">${clip(n.label, 30)}</text>
-          <text x="${n.x + 10}" y="${yTop + h - 11}" font-size="9.2" fill="#64748b">${clip(n.subtitle, canToggle ? 22 : 34)}</text>
+          ${chain.length ? window.SNFG.renderChainSVG(chain, n.x + 28, chainY, rSym, stepX) : ""}
+          <text x="${n.x + 12}" y="${yTop + h - 31}" font-size="13" font-weight="800" fill="#0f172a">${clip(n.label, 28)}</text>
+          <text x="${n.x + 12}" y="${yTop + h - 13}" font-size="11" fill="#475569">${clip(n.subtitle, canToggle ? 21 : 32)}</text>
           ${actionBadge}
         </g>`;
     });
@@ -303,8 +318,20 @@
       el.addEventListener("click", (e) => {
         e.stopPropagation();
         const id = el.getAttribute("data-toggle");
-        if (expandedNodes.has(id)) expandedNodes.delete(id);
-        else expandedNodes.add(id);
+        const focusMode = $("#chk-focus-mode")?.checked;
+        if (expandedNodes.has(id)) {
+          expandedNodes.delete(id);
+        } else {
+          if (focusMode) {
+            // Keep ONLY the ancestor chain of this clicked node + this node itself -> zero clutter!
+            const keep = new Set([id]);
+            let p = parentById[id];
+            while (p) { keep.add(p); p = parentById[p]; }
+            expandedNodes = keep;
+          } else {
+            expandedNodes.add(id);
+          }
+        }
         renderNetwork();
       });
     });

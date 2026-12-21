@@ -95,36 +95,36 @@ window.SNFG = (() => {
     return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${st.fill}" stroke="${stroke}" stroke-width="1.3"/>`;
   }
 
-  function renderChainSVG(chain, x0, y0, r = 7.5, stepX = 40) {
+  function renderChainSVG(chain, x0, y0, r = 9, stepX = 46) {
     let svg = "";
     chain.forEach((item, idx) => {
       const x = x0 + idx * stepX;
       if (idx > 0) {
         const px = x0 + (idx - 1) * stepX;
         const bondColor = item.is_new ? "#dc2626" : "#334155";
-        const bondW = item.is_new ? 2.1 : 1.35;
-        svg += `<line x1="${px + r + 1}" y1="${y0}" x2="${x - r - 1}" y2="${y0}" stroke="${bondColor}" stroke-width="${bondW}"/>`;
+        const bondW = item.is_new ? 2.2 : 1.5;
+        svg += `<line x1="${px + r + 1.5}" y1="${y0}" x2="${x - r - 1.5}" y2="${y0}" stroke="${bondColor}" stroke-width="${bondW}"/>`;
         if (item.bond) {
-          svg += `<text x="${(px + x) / 2}" y="${y0 - 9}" text-anchor="middle" font-size="8" font-weight="700" fill="${bondColor}">${item.bond}</text>`;
+          svg += `<text x="${(px + x) / 2}" y="${y0 - 11}" text-anchor="middle" font-size="9.5" font-weight="700" fill="${bondColor}">${item.bond}</text>`;
         }
       }
       if (item.is_new) {
-        svg += `<circle cx="${x}" cy="${y0}" r="${r + 4}" fill="rgba(220,38,38,0.14)" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="2.5,2"/>`;
+        svg += `<circle cx="${x}" cy="${y0}" r="${r + 4.5}" fill="rgba(220,38,38,0.14)" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="2.5,2"/>`;
       }
       svg += symbolSVG(item.sugar, x, y0, r);
       if (item.branch && item.branch.length) {
         item.branch.forEach((b, bIdx) => {
           const bx = x;
-          const by = y0 - (bIdx + 1) * 32;
-          const pby = y0 - bIdx * 32;
+          const by = y0 - (bIdx + 1) * 36;
+          const pby = y0 - bIdx * 36;
           const bCol = b.is_new ? "#dc2626" : "#334155";
-          const bW = b.is_new ? 2.1 : 1.35;
-          svg += `<line x1="${bx}" y1="${pby - r - 1}" x2="${bx}" y2="${by + r + 1}" stroke="${bCol}" stroke-width="${bW}"/>`;
+          const bW = b.is_new ? 2.2 : 1.5;
+          svg += `<line x1="${bx}" y1="${pby - r - 1.5}" x2="${bx}" y2="${by + r + 1.5}" stroke="${bCol}" stroke-width="${bW}"/>`;
           if (b.bond) {
-            svg += `<text x="${bx + 19}" y="${(pby + by) / 2 + 3}" text-anchor="middle" font-size="8" font-weight="700" fill="${bCol}">${b.bond}</text>`;
+            svg += `<text x="${bx + 22}" y="${(pby + by) / 2 + 3.5}" text-anchor="middle" font-size="9.5" font-weight="700" fill="${bCol}">${b.bond}</text>`;
           }
           if (b.is_new) {
-            svg += `<circle cx="${bx}" cy="${by}" r="${r + 4}" fill="rgba(220,38,38,0.14)" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="2.5,2"/>`;
+            svg += `<circle cx="${bx}" cy="${by}" r="${r + 4.5}" fill="rgba(220,38,38,0.14)" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="2.5,2"/>`;
           }
           svg += symbolSVG(b.sugar, bx, by, r);
         });
