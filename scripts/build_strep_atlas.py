@@ -4,11 +4,13 @@ Multi-species Streptococcus CPS-enzymes compiler (Wave 1: S. pneumoniae + S. aga
 Writes modular per-species JSONs (data/spn.json, data/gbs.json, data/gas.json)
 and compiles the unified cross-species data/cps_data.json with merged Und-P Lego tree.
 """
-import json, os, re, zipfile
+import csv, json, os, re, zipfile
 import xml.etree.ElementTree as ET
 from collections import defaultdict, Counter
 
 NEON_DIR = "/Users/shamlokto/Library/CloudStorage/Dropbox-NUS/Lok To Sham/__writing/2027_GT"
+NEON_V3_XLSX = "/Users/shamlokto/.gemini/antigravity/scratch/Neon_v3_audit/workbooks/CPS_Supplemental_Tables_Neon_v3.xlsx"
+STEP_AB_DIR = "/Users/shamlokto/.gemini/antigravity/scratch/Neon_v3_audit/step_ab_structures"
 SPN_FT_DIR = "/Users/shamlokto/.gemini/antigravity/scratch/CPS-enzymes/scripts/cache_ft"
 STREP_FT_DIR = "/Users/shamlokto/.gemini/antigravity/scratch/CPS-enzymes/scripts/cache_ft_strep"
 DATA_DIR = "/Users/shamlokto/.gemini/antigravity/scratch/CPS-enzymes/data"
@@ -498,14 +500,134 @@ def build_gas_species():
     return {"species": "gas", "serotypes": serotypes, "transferases": transferases, "solved_records": solved_records}
 
 
-# ==================== 3. S. pneumoniae (107 LOCI / 91 SOLVED FROM NEON_V2) ====================
+# ==================== 3. S. pneumoniae (107 LOCI / 91 SOLVED FROM NEON_V3 + STEP A/B) ====================
+BOLTZ2_COMPLEXES = {
+    ("8", "wciq"): {
+        "cif_url": "structures/boltz2/01b_8_WciQ_WciR_UDPGlcA.cif",
+        "apo_cif_url": "structures/boltz2/01_8_WciQ_WciR_apo.cif",
+        "label": "WciQ + WciR + UDP-GlcA (Boltz-2)",
+        "iptm": 0.933, "prot_iptm": 0.935, "lig_iptm": 0.979, "plddt": 0.954,
+        "chains": {"A": "WciQ (GT enhancer, PF08660)", "B": "WciR (GT28)", "C": "UDP-GlcA (UGA)"},
+        "summary": "Split-GT-B obligate heterodimer (39+28 interface residues). UDP-GlcA binds directly in the inter-subunit cleft, contacting both WciQ (Gly14–Gln19, Tyr41, Ser117, Ala119; min 2.51 Å) and WciR (Gly7–Gln9, Phe52–Ser55, His71–Gly73; min 2.39 Å)."
+    },
+    ("8", "wcir"): {
+        "cif_url": "structures/boltz2/01b_8_WciQ_WciR_UDPGlcA.cif",
+        "apo_cif_url": "structures/boltz2/01_8_WciQ_WciR_apo.cif",
+        "label": "WciQ + WciR + UDP-GlcA (Boltz-2)",
+        "iptm": 0.933, "prot_iptm": 0.935, "lig_iptm": 0.979, "plddt": 0.954,
+        "chains": {"A": "WciQ (GT enhancer, PF08660)", "B": "WciR (GT28)", "C": "UDP-GlcA (UGA)"},
+        "summary": "Split-GT-B obligate heterodimer (39+28 interface residues). UDP-GlcA binds directly in the inter-subunit cleft, contacting both WciQ (min 2.51 Å) and WciR (min 2.39 Å)."
+    },
+    ("14", "wchj"): {
+        "cif_url": "structures/boltz2/02_14_WchJ_WchK_apo.cif",
+        "label": "WchJ + WchK Heterodimer (Boltz-2)",
+        "iptm": 0.948, "prot_iptm": 0.948, "lig_iptm": None, "plddt": 0.890,
+        "chains": {"A": "WchJ (GT enhancer, PF08660)", "B": "WchK (GT28)"},
+        "summary": "Canonical split-GT-B obligate heterodimer (39+30 interface residues; ipTM 0.948), structurally homologous to Alg14/MurG N-term + GT28 C-term."
+    },
+    ("14", "wchk"): {
+        "cif_url": "structures/boltz2/02_14_WchJ_WchK_apo.cif",
+        "label": "WchJ + WchK Heterodimer (Boltz-2)",
+        "iptm": 0.948, "prot_iptm": 0.948, "lig_iptm": None, "plddt": 0.890,
+        "chains": {"A": "WchJ (GT enhancer, PF08660)", "B": "WchK (GT28)"},
+        "summary": "Canonical split-GT-B obligate heterodimer (39+30 interface residues; ipTM 0.948), structurally homologous to Alg14/MurG N-term + GT28 C-term."
+    },
+    ("11A", "wchj"): {
+        "cif_url": "structures/boltz2/02b_11A_WchJ_WchK_apo.cif",
+        "label": "11A WchJ + WchK Heterodimer (Boltz-2)",
+        "iptm": 0.937, "prot_iptm": 0.937, "lig_iptm": None, "plddt": 0.930,
+        "chains": {"A": "WchJ (GT enhancer, PF08660)", "B": "WchK (GT28)"},
+        "summary": "Cross-serotype replication of the split-GT-B obligate heterodimer (39+33 interface residues; ipTM 0.937)."
+    },
+    ("11A", "wchk"): {
+        "cif_url": "structures/boltz2/02b_11A_WchJ_WchK_apo.cif",
+        "label": "11A WchJ + WchK Heterodimer (Boltz-2)",
+        "iptm": 0.937, "prot_iptm": 0.937, "lig_iptm": None, "plddt": 0.930,
+        "chains": {"A": "WchJ (GT enhancer, PF08660)", "B": "WchK (GT28)"},
+        "summary": "Cross-serotype replication of the split-GT-B obligate heterodimer (39+33 interface residues; ipTM 0.937)."
+    },
+    ("32F", "wchq"): {
+        "cif_url": "structures/boltz2/04b_32F_WchQ_WcyI_dTDPRha_ATP.cif",
+        "apo_cif_url": "structures/boltz2/04_32F_WchQ_WcyI_apo.cif",
+        "label": "WchQ + WcyI + dTDP-β-L-Rha + ATP (Boltz-2)",
+        "iptm": 0.756, "prot_iptm": 0.744, "lig_iptm": 0.826, "plddt": 0.922,
+        "chains": {"A": "WchQ (GT2 inverting PT)", "B": "WcyI (P-loop NTPase)", "C": "dTDP-β-L-Rha", "D": "ATP", "E": "Mg2+", "F": "Mg2+"},
+        "summary": "Substrate-stabilized complex (prot_ipTM 0.551 apo → 0.744 holo). WchQ binds dTDP-β-L-Rha (ipTM 0.870) at Asn92–Asp94 (MNND) & His198–Ser200; WcyI binds ATP (ipTM 0.808) in its 12-LPGSGKT-18 Walker A P-loop; interface 10+12 residues (min 2.36 Å)."
+    },
+    ("32F", "wcyi"): {
+        "cif_url": "structures/boltz2/04b_32F_WchQ_WcyI_dTDPRha_ATP.cif",
+        "apo_cif_url": "structures/boltz2/04_32F_WchQ_WcyI_apo.cif",
+        "label": "WchQ + WcyI + dTDP-β-L-Rha + ATP (Boltz-2)",
+        "iptm": 0.756, "prot_iptm": 0.744, "lig_iptm": 0.826, "plddt": 0.922,
+        "chains": {"A": "WchQ (GT2 inverting PT)", "B": "WcyI (P-loop NTPase)", "C": "dTDP-β-L-Rha", "D": "ATP", "E": "Mg2+", "F": "Mg2+"},
+        "summary": "Thymidylate-kinase-like P-loop NTPase (Foldseek 1w2g/1n5l) binding ATP in 12-LPGSGKT-18 (ipTM 0.808) and docking onto WchQ Phe159–Asn174 (prot_ipTM 0.744)."
+    },
+    ("7B", "rbsf"): {
+        "cif_url": "structures/boltz2/05_7B_RbsF_PRPP_Mg.cif",
+        "label": "RbsF (COG5610) + PRPP + 2×Mg2+ (Boltz-2)",
+        "iptm": 0.853, "prot_iptm": None, "lig_iptm": 0.853, "plddt": 0.895,
+        "chains": {"A": "RbsF (N-HAD + C-gPRT, 650 aa)", "B": "PRPP (PRP)", "C": "Mg2+ (gPRT site)", "D": "Mg2+ (HAD site)"},
+        "summary": "Dual-domain COG5610 fusion (pTM 0.905, Foldseek 7shg E=1.1e-35). PRPP + Mg2+ #1 bind the C-terminal gPRT pocket (Asp421–Gly423, Arg284, Arg314; min 2.13 Å) while Mg2+ #2 binds the N-terminal PF13419 HAD active site (Asp18, Phe20, Asp203; min 1.85 Å)."
+    },
+    ("19B", "rbsf"): {
+        "cif_url": "structures/boltz2/06_19B_RbsF_PRPP_Mg.cif",
+        "label": "19B RbsF (COG5610) + PRPP + 2×Mg2+ (Boltz-2)",
+        "iptm": 0.896, "prot_iptm": None, "lig_iptm": 0.896, "plddt": 0.892,
+        "chains": {"A": "RbsF (N-HAD + C-gPRT, 644 aa)", "B": "PRPP (PRP)", "C": "Mg2+ (gPRT site)", "D": "Mg2+ (HAD site)"},
+        "summary": "Cross-serotype replication (pTM 0.931, lig_ipTM 0.896). PRPP + Mg2+ #1 occupy the C-terminal gPRT pocket (Asp414–Gly416, Arg277, Arg309; min 2.47 Å) and Mg2+ #2 occupies the N-terminal HAD site (Asp17, Phe19, Asp196; min 2.05 Å)."
+    },
+}
+
+
+def load_step_ab_enrichment():
+    """Load Step A UniProt/AFDB mappings and Foldseek Web structural hits."""
+    uniprot_by_sg, uniprot_by_pid, plddt_by_sg = {}, {}, {}
+    tsv_path = os.path.join(STEP_AB_DIR, "step_a_rest_results.tsv")
+    if os.path.isfile(tsv_path):
+        with open(tsv_path) as f:
+            for r in csv.DictReader(f, delimiter="\t"):
+                sg = (r["serotype"], r["gene"].lower())
+                if r.get("uniprot_acc"):
+                    uniprot_by_sg[sg] = r["uniprot_acc"]
+                    if r.get("protein_id"):
+                        uniprot_by_pid[r["protein_id"]] = r["uniprot_acc"]
+                if r.get("afdb_plddt"):
+                    plddt_by_sg[sg] = float(r["afdb_plddt"])
+    fs_by_sg = {}
+    fs_path = os.path.join(STEP_AB_DIR, "step_a_foldseek_summary.json")
+    if os.path.isfile(fs_path):
+        raw_fs = json.loads(open(fs_path).read())
+        for tag, hits in raw_fs.items():
+            if "_" in tag:
+                st, g = tag.split("_", 1)
+                pdb_h = [h for h in hits if h.get("db") == "pdb100"][:2]
+                af_h = [h for h in hits if h.get("db") == "afdb50"][:2]
+                fs_by_sg[(st, g.lower())] = [
+                    {
+                        "db": h["db"],
+                        "target": h["target"][:72],
+                        "prob": h.get("prob"),
+                        "seqId": h.get("seqId"),
+                        "eval": h.get("eval"),
+                        "taxName": h.get("taxName", ""),
+                    }
+                    for h in (pdb_h + af_h)
+                ]
+    return uniprot_by_sg, uniprot_by_pid, plddt_by_sg, fs_by_sg
+
+
 def build_spn_species():
-    sup = read_xlsx(os.path.join(NEON_DIR, "CPS_Supplemental_Tables_Neon_v2.xlsx"))
+    sup = read_xlsx(NEON_V3_XLSX)
     s1 = to_dicts(sup["S1_Linkages_417"])
     s1b = to_dicts(sup["S1b_Primary_Structures_91"])
     s2 = to_dicts(sup["S2_Protein_Inventory_1749"])
     s3 = to_dicts(sup["S3_GT_Fold_421"])
+    s4 = to_dicts(sup["S4_Phosphotransferases_93"])
+    s5 = to_dicts(sup["S5_Acetyltransferases_92"])
+    s8 = to_dicts(sup["S8_Unsolved_9_Predictions"])
     s9 = to_dicts(sup["S9_PGT_Domain_Folds"])
+
+    uniprot_by_sg, uniprot_by_pid, plddt_by_sg, fs_by_sg = load_step_ab_enrichment()
 
     s1b_by_st = {r["serotype"]: r for r in s1b}
     bonds_by_st = defaultdict(list)
@@ -513,6 +635,9 @@ def build_spn_species():
     s2_by_st = defaultdict(list)
     for r in s2: s2_by_st[r["serotype"]].append(r)
     s3_by_key = {(r["serotype"], r["gene"].lower()): r for r in s3}
+    s4_by_key = {(r["serotype"], r["gene"].lower()): r for r in s4}
+    s5_by_key = {(r["serotype"], r["gene"].lower()): r for r in s5}
+    s8_by_st = {r["serotype"]: r for r in s8}
     s9_by_gene = {r["gene"].lower(): r for r in s9}
 
     ft_cache = {f[:-3]: parse_ft(os.path.join(SPN_FT_DIR, f)) for f in os.listdir(SPN_FT_DIR) if f.endswith(".ft")}
@@ -524,10 +649,21 @@ def build_spn_species():
         init_enz = meta["initiating_enzyme"].split()[0].strip()
         events, _ = build_spanning_events(init_sugar, bonds_by_st[st])
         for ev in events:
-            for g in [x.strip().lower() for x in ev["bond"]["assigned_enzymes"].split(",") if x.strip()]:
+            for g in [x.strip().lower() for x in re.split(r"[,+]", ev["bond"]["assigned_enzymes"]) if x.strip()]:
                 st_step_roles[st][g].append(ev["step_label"])
         st_step_roles[st][init_enz.lower()].append("iGT" if "synthase" not in meta["initiating_enzyme"] else "Synth")
         st_steps[st] = events
+
+    # Add key cooperative heterodimer partners / Boltz-2 targets so their 3D complexes are directly browsable & clickable from locus maps
+    for st_p, g_p, lbl_p in [
+        ("8", "wciq", "Enh"),
+        ("14", "wchj", "Enh"),
+        ("11A", "wchj", "Enh"),
+        ("32F", "wcyi", "Mod"),
+        ("19B", "rbsf", "Mod"),
+    ]:
+        if g_p not in st_step_roles[st_p]:
+            st_step_roles[st_p][g_p].append(lbl_p)
 
     transferases, tf_lookup, solved_records = [], {}, []
     for st in sorted(s1b_by_st.keys(), key=sort_serotype_key):
@@ -546,7 +682,7 @@ def build_spn_species():
         rxns_by_g = defaultdict(list)
         for ev in st_steps[st]:
             b = ev["bond"]
-            for g in [x.strip().lower() for x in b["assigned_enzymes"].split(",") if x.strip()]:
+            for g in [x.strip().lower() for x in re.split(r"[,+]", b["assigned_enzymes"]) if x.strip()]:
                 rxns_by_g[g].append({
                     "step_label": ev["step_label"], "donor": b["donor"], "linkage": b["linkage"], "acceptor": b["acceptor"],
                     "acceptor_chain": ev["acceptor_chain"], "product_chain": ev["product_chain"],
@@ -582,6 +718,8 @@ def build_spn_species():
         for g_low, roles in sorted(st_step_roles[st].items(), key=role_sort):
             s2_row = next((r for r in rows_st if r["gene"].lower() == g_low), {})
             s3_row = s3_by_key.get((st, g_low), {})
+            s4_row = s4_by_key.get((st, g_low), {})
+            s5_row = s5_by_key.get((st, g_low), {})
             pid = s2_row.get("protein_id", "")
             fg = ft_by_pid.get(pid) or ft_by_g.get(g_low) or {}
             gene_disp = s2_row.get("gene") or fg.get("gene") or g_low
@@ -595,8 +733,18 @@ def build_spn_species():
                 clbl = "Initiating PGT (iGT)"
                 fold = s9_by_gene.get(g_low, {}).get("pgt_architecture", "PF02397 PGT")
                 cazy = "Non-CAZy (PGT)"
+            elif eclass == "GT enhancer" or roles[0] == "Enh":
+                clbl = "GT Enhancer (Split GT-B Partner)"
+                fold = "PF08660 / Alg14-like GT-B N-term"
+                cazy = "Non-CAZy (GT28 partner)"
+            elif g_low == "wcyi":
+                clbl = "P-loop NTPase (WchQ Partner)"
+                fold = "Thymidylate-kinase-like P-loop NTPase (IPR027417)"
+                cazy = "Non-CAZy (Walker A: 11-GLPGSGKT-18)"
             elif eclass == "PT":
-                clbl, fold, cazy = "Phosphotransferase (PT)", s2_row.get("fold") or "LicD PT", s2_row.get("cazy_family") or "Non-CAZy (LicD)"
+                clbl = "Phosphotransferase (PT)"
+                fold = s4_row.get("fold_or_family") or s2_row.get("fold") or "LicD PT (PF04991)"
+                cazy = s2_row.get("cazy_family") or "Non-CAZy (PT)"
             elif eclass == "sugar-1-phosphate transferase":
                 clbl, fold, cazy = "Sugar-1-P Transferase (GT2)", s3_row.get("fold") or "GT-A", s3_row.get("cazy_family") or "GT2"
             elif eclass == "pyruvyltransferase":
@@ -605,22 +753,46 @@ def build_spn_species():
                 clbl, fold, cazy = "Serine Transferase (Amide Ligase)", "ATP-grasp (D-Ala-D-Ala ligase-like)", "Non-CAZy"
             elif eclass == "synthase":
                 clbl, fold, cazy = "Processive Synthase", "GT-A (processive)", "GT2"
+            elif g_low == "rbsf":
+                clbl = "Ribofuranosyltransferase (COG5610)"
+                fold = "Dual-domain N-HAD (PF13419) + C-gPRT (7shg-like)"
+                cazy = "Non-CAZy (PRPP-dependent)"
             else:
                 clbl = "Bifunctional GT" if len(roles) > 1 else "Glycosyltransferase (GT)"
                 fold = s3_row.get("fold") or s2_row.get("fold") or "Unresolved"
                 cazy = s3_row.get("cazy_family") or s2_row.get("cazy_family") or "—"
 
-            transferases.append({
+            uniprot_val = fg.get("uniprot", "") or uniprot_by_sg.get((st, g_low), "") or uniprot_by_pid.get(pid or fg.get("protein_id", ""), "")
+            audit_note = s4_row.get("audit_notes") or s3_row.get("audit_notes") or s5_row.get("audit_notes") or ""
+            if (st, g_low) == ("16A", "wcxt"):
+                audit_note = "Step A Foldseek Web (prob=1.0): hits human FKRP (6l7u, E=3.6e-6) & LicD-family PTs (34.7–37.1% id, E=3.3e-27); strong LicD-family PT candidate."
+            elif (st, g_low) == ("17F", "wcrt"):
+                audit_note = "Step A Foldseek Web (prob=1.0): hits B. thetaiotaomicron GH99 (4acz, E=3.0e-11), confirming (α/β)8 TIM-barrel fold."
+            elif g_low == "wciq" and st == "8":
+                audit_note = "Reclassified in Neon_v3 from orphan GT to GT enhancer (PF08660 / Alg14-like); Boltz-2 confirms obligate split-GT-B heterodimer with WciR (ipTM 0.933, UDP-GlcA lig_ipTM 0.979)."
+            elif g_low == "wchq" and st == "19F":
+                audit_note = "Inverting GT2 rhamnosyl-1-P transferase (β→α from dTDP-β-L-Rha; Boltz-2 lig_ipTM 0.827). Partner WchP adopts an independent PF04991 LicD/FKRP fold (Foldseek 6l7u; WchQ–WchP PPI ipTM <= 0.4 excluded)."
+
+            tf_entry = {
                 "id": tf_id, "species": "spn", "gene": gene_disp, "protein": prot_disp,
                 "step_role": " / ".join(dict.fromkeys(roles)), "primary_step": roles[0],
                 "serotype": st, "locus_accession": acc or s2_row.get("locus_accession", ""),
                 "locus_tag": s2_row.get("locus_tag") or fg.get("locus_tag", ""),
-                "protein_id": pid or fg.get("protein_id", ""), "uniprot": fg.get("uniprot", ""),
+                "protein_id": pid or fg.get("protein_id", ""), "uniprot": uniprot_val,
                 "interpro": fg.get("interpro", []), "bentley_hg": s2_row.get("Bentley_HG", ""),
                 "class_label": clbl, "fold": fold, "cazy": cazy,
                 "length_aa": ((fg["end"] - fg["start"] + 1) // 3 - 1) if fg.get("end") else 0,
                 "reactions": rxns_by_g[g_low],
-            })
+            }
+            if (st, g_low) in plddt_by_sg:
+                tf_entry["afdb_plddt"] = plddt_by_sg[(st, g_low)]
+            if (st, g_low) in fs_by_sg:
+                tf_entry["foldseek_hits"] = fs_by_sg[(st, g_low)]
+            if (st, g_low) in BOLTZ2_COMPLEXES:
+                tf_entry["boltz2_complex"] = BOLTZ2_COMPLEXES[(st, g_low)]
+            if audit_note:
+                tf_entry["audit_note"] = audit_note
+            transferases.append(tf_entry)
 
         solved_records.append({
             "species": "spn", "serotype": st, "init_enz": init_enz_disp,
@@ -657,19 +829,34 @@ def build_spn_species():
                 genes_out.append({
                     "gene": fg["gene"], "step_role": "/".join(dict.fromkeys(roles)),
                     "locus_tag": fg["locus_tag"], "start": fg["start"], "end": fg["end"],
-                    "strand": fg["strand"], "pseudo": fg["pseudo"], "category": cat,
+                    "strand": fg["strand"], "pseudo": fg["pseudo"] or (s2r.get("functional") == "0"), "category": cat,
                     "product": fg["product"] or s2r.get("pathway_role", ""),
                     "protein_id": fg["protein_id"] or s2r.get("protein_id", ""),
-                    "uniprot": fg["uniprot"], "transferase_id": tf_lookup.get((st, gl)),
+                    "uniprot": fg["uniprot"] or uniprot_by_sg.get((st, gl), "") or uniprot_by_pid.get(fg["protein_id"] or s2r.get("protein_id", ""), ""),
+                    "transferase_id": tf_lookup.get((st, gl)),
                 })
-        serotypes_out.append({
+        s8_row = s8_by_st.get(st)
+        st_obj = {
             "species": "spn", "serotype": st, "display_id": f"SPN {st}", "solved": st in s1b_by_st,
             "repeat_unit_residues": int(float(meta["repeat_unit_residues"])) if meta.get("repeat_unit_residues") else None,
             "intra_repeat_bonds": int(float(meta["intra_repeat_bonds"])) if meta.get("intra_repeat_bonds") else None,
             "initiating_enzyme": meta.get("initiating_enzyme", ""), "wzy_bond": meta.get("wzy_polymerase_bond", ""),
             "primary_pmid": meta.get("primary_pmid", ""), "locus_accession": acc,
             "locus_length_bp": locus_len, "has_genbank_coords": bool(acc), "genes": genes_out,
-        })
+        }
+        if st == "15D":
+            st_obj["audit_flag"] = "Biosynthetic prediction (Li et al. 2021, PMID 34403973; DAVBRO010000001.1; gtp1/gtp2 added in Neon_v3), not NMR-solved."
+        elif st in ("22A", "22F"):
+            st_obj["audit_flag"] = "Anomer conflict flagged against Meng et al. 2026 (PMID 41831961 abstract: β-D-Galf / β-D-Glcp vs α-D-Galf / α-D-Glcp) pending full 2D NMR verification."
+        if s8_row:
+            st_obj["s8_prediction"] = {
+                "confidence_tier": s8_row.get("confidence_tier", ""),
+                "predicted_residues": s8_row.get("predicted_sugar_residues", ""),
+                "closest_anchor": s8_row.get("closest_solved_anchor", ""),
+                "prediction": s8_row.get("structural_prediction", ""),
+                "audit_notes": s8_row.get("audit_notes", ""),
+            }
+        serotypes_out.append(st_obj)
 
     return {"species": "spn", "serotypes": serotypes_out, "transferases": transferases, "solved_records": solved_records}
 

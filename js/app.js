@@ -369,7 +369,7 @@
       renderEnzymeList();
     });
 
-    const steps = ["All", "iGT", "1GT", "2GT", "3GT", "4GT", "5GT+", "PT", "Modifier"];
+    const steps = ["All", "iGT", "1GT", "2GT", "3GT", "4GT", "5GT+", "PT", "Modifier", "Boltz-2"];
     const pillsHost = $("#step-pills");
     pillsHost.innerHTML = steps.map((s, i) => `<button class="step-pill ${i === 0 ? 'on' : ''}" data-step="${s}">${s}</button>`).join("");
     pillsHost.querySelectorAll(".step-pill").forEach((b) => {
@@ -396,7 +396,7 @@
   function badgeClass(stepRole) {
     if (stepRole.includes("iGT") || stepRole.includes("Synth")) return "igt";
     if (stepRole.includes("PT")) return "pt";
-    if (stepRole.includes("Pyr") || stepRole.includes("Ser")) return "mod";
+    if (stepRole.includes("Pyr") || stepRole.includes("Ser") || stepRole.includes("Enh") || stepRole.includes("Mod")) return "mod";
     return "gt";
   }
 
@@ -413,13 +413,15 @@
         } else if (catFilter.step === "PT") {
           if (!t.step_role.includes("PT")) return false;
         } else if (catFilter.step === "Modifier") {
-          if (!t.step_role.includes("Pyr") && !t.step_role.includes("Ser") && !t.step_role.includes("Synth")) return false;
+          if (!t.step_role.includes("Pyr") && !t.step_role.includes("Ser") && !t.step_role.includes("Synth") && !t.step_role.includes("Enh") && !t.step_role.includes("Mod")) return false;
+        } else if (catFilter.step === "Boltz-2") {
+          if (!t.boltz2_complex) return false;
         } else if (!t.step_role.includes(catFilter.step)) {
           return false;
         }
       }
       if (q) {
-        const hay = `${t.species} ${SP_INFO[t.species].name} ${t.gene} ${t.protein} ${t.serotype} ${t.cazy} ${t.fold} ${t.uniprot} ${t.protein_id} ${t.reactions.map((r) => r.product_label).join(" ")}`.toLowerCase();
+        const hay = `${t.species} ${SP_INFO[t.species].name} ${t.gene} ${t.protein} ${t.serotype} ${t.cazy} ${t.fold} ${t.uniprot} ${t.protein_id} ${t.audit_note || ""} ${t.boltz2_complex ? "boltz2 boltz-2 heterodimer" : ""} ${t.reactions.map((r) => r.product_label).join(" ")}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -432,6 +434,7 @@
         <div class="ei-top">
           <span class="step-badge ${badgeClass(t.step_role)}">${t.step_role}</span>
           <span class="sp-badge ${t.species}">${SP_INFO[t.species].abbr} ${t.serotype}</span>
+          ${t.boltz2_complex ? `<span class="boltz-pill">Boltz-2</span>` : ""}
         </div>
         <div class="ei-name">${t.protein} <span style="font-weight:400;font-size:12px;color:#64748b">(<em>${t.gene}</em>)</span></div>
         <div class="ei-meta">${t.cazy} &middot; ${t.fold}</div>
@@ -449,7 +452,7 @@
     const sp = SP_INFO[tf.species];
 
     const tierCls = (tier) => tier.includes("confirmed") ? "confirmed" : (tier.includes("ambiguity") ? "ambiguous" : "tentative");
-    const rxnHTML = tf.reactions.map((r) => `
+    const rxnHTML = tf.reactions.length ? tf.reactions.map((r) => `
       <div class="rxn-box">
         <div class="rxn-top">
           <strong>${r.step_label}: ${r.product_label}</strong>
@@ -457,7 +460,21 @@
         </div>
         <div class="rxn-svg-host">${window.SNFG.renderReactionSVG(r)}</div>
         <p class="rxn-note">Primary NMR PMID: ${r.pmid || "—"}</p>
-      </div>`).join("");
+      </div>`).join("") : `
+      <div class="rxn-box">
+        <div class="rxn-top"><strong>Cooperative Partner Subunit (${tf.class_label})</strong><span class="badge confirmed">Boltz-2 Verified</span></div>
+        <p class="rxn-note" style="margin-top:6px;line-height:1.45">${tf.boltz2_complex ? tf.boltz2_complex.summary : (tf.audit_note || "Obligate complex partner.")}</p>
+      </div>`;
+
+    const bz = tf.boltz2_complex || null;
+    const fsHTML = (tf.foldseek_hits && tf.foldseek_hits.length) ? `
+      <div class="audit-box" style="margin-top:10px">
+        <div style="font-weight:700;font-size:12px;margin-bottom:4px;color:#0f4c81">Foldseek Web Structural Homologs (PDB100 / AFDB50)</div>
+        <ul style="margin:0;padding-left:16px;font-size:11.5px;line-height:1.45;color:#334155">
+          ${tf.foldseek_hits.map((h) => `<li><strong>${h.db.toUpperCase()}</strong>: <code>${h.target}</code> (prob=${h.prob}, id=${h.seqId}%, E=${h.eval}${h.taxName ? `, <em>${h.taxName}</em>` : ""})</li>`).join("")}
+        </ul>
+      </div>` : "";
+    const auditHTML = tf.audit_note ? `<div class="audit-box" style="margin-top:10px"><strong style="color:#0f4c81">Neon v3 Audit Note:</strong> ${tf.audit_note}</div>` : "";
 
     detail.innerHTML = `
       <div class="card">
@@ -478,6 +495,8 @@
           <span class="badge mono">CAZy: ${tf.cazy}</span>
           ${tf.bentley_hg ? `<span class="badge mono">HG${tf.bentley_hg}</span>` : ""}
           ${tf.length_aa ? `<span class="badge mono">${tf.length_aa} aa</span>` : ""}
+          ${tf.afdb_plddt ? `<span class="badge mono">AFDB pLDDT ${tf.afdb_plddt}</span>` : ""}
+          ${bz ? `<span class="boltz-pill" style="padding:3px 9px;font-size:11.5px">Boltz-2 ipTM ${bz.iptm}</span>` : ""}
         </div>
         <div class="id-grid">
           <div class="id-cell"><span>Species / Type</span><strong>${sp.abbr} ${tf.serotype} (${tf.locus_accession || "—"})</strong></div>
@@ -486,29 +505,35 @@
           <div class="id-cell"><span>UniProt</span>${tf.uniprot ? `<a href="https://www.uniprot.org/uniprotkb/${tf.uniprot}" target="_blank" rel="noopener">${tf.uniprot} &nearr;</a>` : "<strong>—</strong>"}</div>
           <div class="id-cell"><span>InterPro</span><strong>${(tf.interpro || []).slice(0, 3).join(", ") || "—"}</strong></div>
         </div>
+        ${auditHTML}
       </div>
 
       <div class="detail-grid-2">
         <div class="card">
           <h2>SNFG Reaction &amp; Full Acceptor Specificity</h2>
           ${rxnHTML}
+          ${fsHTML}
         </div>
 
         <div class="card">
           <div class="detail-head" style="margin-bottom:6px">
-            <h2 style="margin:0">3D Structure (AlphaFold DB)</h2>
-            ${tf.uniprot ? `<a class="btn" id="afdb-link" href="https://alphafold.ebi.ac.uk/entry/${tf.uniprot}" target="_blank" rel="noopener">AlphaFold DB &nearr;</a>` : ""}
+            <h2 style="margin:0" id="viewer-title">${bz ? `3D Structure — ${bz.label}` : "3D Structure (AlphaFold DB)"}</h2>
+            <div style="display:flex;gap:6px;align-items:center">
+              ${bz ? `<button class="btn primary" id="btn-mode-boltz" type="button" style="padding:4px 9px;font-size:11.5px">Boltz-2 Complex</button><button class="btn" id="btn-mode-afdb" type="button" style="padding:4px 9px;font-size:11.5px">AFDB Monomer</button>` : ""}
+              ${tf.uniprot ? `<a class="btn" id="afdb-link" href="https://alphafold.ebi.ac.uk/entry/${tf.uniprot}" target="_blank" rel="noopener">AlphaFold DB &nearr;</a>` : ""}
+            </div>
           </div>
           <div class="viewer-wrap">
             <div class="viewer-canvas" id="af-viewer"></div>
-            <div class="viewer-status" id="af-status">${tf.uniprot ? `Loading AlphaFold model for ${tf.protein} (${tf.uniprot})…` : "No UniProt accession in GenBank deposit for this allele."}</div>
+            <div class="viewer-status" id="af-status">${bz ? `Loading Boltz-2 complex (${bz.label})…` : (tf.uniprot ? `Loading AlphaFold model for ${tf.protein} (${tf.uniprot})…` : "No UniProt accession in GenBank deposit for this allele.")}</div>
           </div>
           <div class="viewer-controls">
-            <label>Surface <input id="af-opac" type="range" min="0" max="100" value="30"></label>
+            <label>Surface <input id="af-opac" type="range" min="0" max="100" value="${bz ? 0 : 30}"></label>
             <label><input id="af-cartoon" type="checkbox" checked> Cartoon</label>
             <label><input id="af-spin" type="checkbox"> Spin</label>
             <span id="af-plddt-note" style="margin-left:auto;font-family:var(--font-mono)"></span>
           </div>
+          ${bz ? `<div class="boltz-meta" id="boltz-meta"><strong>Chains:</strong> ${Object.entries(bz.chains).map(([k, v]) => `<span class="chain-tag chain-${k}">${k}: ${v}</span>`).join(" ")}<div style="margin-top:4px">${bz.summary}</div></div>` : ""}
         </div>
       </div>
 
@@ -533,7 +558,73 @@
     };
 
     renderDynamicPhyloTree(tf, $("#phylo-host"));
-    if (tf.uniprot) loadAlphaFoldStructure(tf);
+    if (bz) {
+      loadBoltz2Structure(bz);
+      $("#btn-mode-boltz").onclick = () => {
+        $("#btn-mode-boltz").classList.add("primary");
+        $("#btn-mode-afdb").classList.remove("primary");
+        $("#viewer-title").textContent = `3D Structure — ${bz.label}`;
+        $("#boltz-meta").style.display = "block";
+        loadBoltz2Structure(bz);
+      };
+      $("#btn-mode-afdb").onclick = () => {
+        $("#btn-mode-afdb").classList.add("primary");
+        $("#btn-mode-boltz").classList.remove("primary");
+        $("#viewer-title").textContent = "3D Structure (AlphaFold DB)";
+        $("#boltz-meta").style.display = "none";
+        if (tf.uniprot) loadAlphaFoldStructure(tf);
+      };
+    } else if (tf.uniprot) {
+      loadAlphaFoldStructure(tf);
+    }
+  }
+
+  async function loadBoltz2Structure(bz) {
+    const status = $("#af-status");
+    const host = $("#af-viewer");
+    const plddtNote = $("#af-plddt-note");
+    if (typeof $3Dmol === "undefined") { status.textContent = "3Dmol.js unavailable."; return; }
+    status.style.display = "flex";
+    status.textContent = `Loading Boltz-2 complex (${bz.label})…`;
+    let cifText = null;
+    try {
+      const res = await fetch(bz.cif_url);
+      if (res.ok) cifText = await res.text();
+    } catch (_) {}
+    if (!cifText) { status.textContent = "Could not load local Boltz-2 mmCIF."; return; }
+
+    plddtNote.textContent = `ipTM ${bz.iptm}${bz.lig_iptm ? ` · lig ${bz.lig_iptm}` : ""} · pLDDT ${(bz.plddt * 100).toFixed(1)}`;
+    host.innerHTML = "";
+    const viewer = $3Dmol.createViewer(host, { backgroundColor: "white" });
+    currentViewer = viewer;
+    viewer.addModel(cifText, "cif");
+
+    const applyStyle = () => {
+      const showCartoon = $("#af-cartoon").checked;
+      const opac = Number($("#af-opac").value) / 100;
+      viewer.setStyle({}, {});
+      if (showCartoon) {
+        viewer.setStyle({ chain: "A", hetflag: false }, { cartoon: { color: "#0f4c81" } });
+        viewer.setStyle({ chain: "B", hetflag: false }, { cartoon: { color: "#0d9488" } });
+      }
+      // Render bound nucleotide-sugars / PRPP / ATP as bold sticks and Mg2+ as lime spheres
+      viewer.setStyle({ hetflag: true, elem: "Mg" }, { sphere: { color: "#22c55e", radius: 1.0 } });
+      viewer.setStyle({ hetflag: true, not: { elem: "Mg" } }, { stick: { colorscheme: "orangeCarbon", radius: 0.24 } });
+      viewer.removeAllSurfaces();
+      if (opac > 0.02) {
+        viewer.addSurface($3Dmol.SurfaceType.VDW, { opacity: opac, color: "#93c5fd" }, { chain: "A", hetflag: false });
+        viewer.addSurface($3Dmol.SurfaceType.VDW, { opacity: opac, color: "#99f6e4" }, { chain: "B", hetflag: false });
+      }
+      viewer.render();
+    };
+    applyStyle();
+    viewer.zoomTo();
+    viewer.render();
+    status.style.display = "none";
+
+    $("#af-cartoon").onchange = applyStyle;
+    $("#af-opac").oninput = applyStyle;
+    $("#af-spin").onchange = (e) => viewer.spin(e.target.checked ? "y" : false);
   }
 
   async function loadAlphaFoldStructure(tf) {
@@ -683,12 +774,16 @@
       other:      { label: "Accessory / Other", color: "#94a3b8", stroke: "#475569" },
     };
 
+    const s8Box = st.s8_prediction ? `<div class="audit-box" style="flex-basis:100%;margin-top:6px"><strong style="color:#0f4c81">Neon v3 Table S8 Prediction (Tier ${st.s8_prediction.confidence_tier} · ${st.s8_prediction.predicted_residues} components):</strong> Anchor: ${st.s8_prediction.closest_anchor}.<br><code>${st.s8_prediction.prediction}</code><div style="margin-top:3px;color:#475569">${st.s8_prediction.audit_notes}</div></div>` : "";
+    const flagBox = st.audit_flag ? `<div class="audit-box" style="flex-basis:100%;margin-top:6px"><strong style="color:#b45309">Neon v3 Audit Flag:</strong> ${st.audit_flag}</div>` : "";
+
     $("#locus-table-title").textContent = `Gene Inventory — ${sp.name} ${st.serotype} (${st.locus_accession || "SeroBAnk"})`;
     $("#locus-meta").innerHTML = `
       <span><span class="sp-badge ${st.species}">${sp.abbr}</span> <strong>${sp.name} ${st.serotype}</strong></span>
       <span><strong>Accession:</strong> ${st.has_genbank_coords ? `<a href="https://www.ncbi.nlm.nih.gov/nuccore/${st.locus_accession}" target="_blank" rel="noopener">${st.locus_accession} &nearr;</a>` : (st.locus_accession || "SeroBAnk")}</span>
       <span><strong>Length:</strong> ${(st.locus_length_bp / 1000).toFixed(2)} kb</span>
-      <span><strong>Repeat unit:</strong> ${st.solved ? `${st.repeat_unit_residues} residues, ${st.intra_repeat_bonds} bonds, Wzy ${st.wzy_bond}` : "Unsolved or mixed-glycoform"}</span>`;
+      <span><strong>Repeat unit:</strong> ${st.solved ? `${st.repeat_unit_residues} residues, ${st.intra_repeat_bonds} bonds, Wzy ${st.wzy_bond}` : "Unsolved or mixed-glycoform"}</span>
+      ${flagBox}${s8Box}`;
 
     $("#locus-legend").innerHTML = Object.entries(CAT).map(([, v]) =>
       `<span><span class="locus-swatch" style="background:${v.color};border:1px solid ${v.stroke}"></span>${v.label}</span>`
