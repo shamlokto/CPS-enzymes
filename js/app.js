@@ -460,6 +460,7 @@
         </div>
         <div class="rxn-svg-host">${window.SNFG.renderReactionSVG(r)}</div>
         <p class="rxn-note">Primary NMR PMID: ${r.pmid || "—"}</p>
+        ${r.pgt_anomer_note ? `<p class="rxn-note" style="margin-top:4px;color:#0f4c81"><strong>PGT stereochemistry:</strong> ${r.pgt_anomer_note}</p>` : ""}
       </div>`).join("") : `
       <div class="rxn-box">
         <div class="rxn-top"><strong>Cooperative Partner Subunit (${tf.class_label})</strong><span class="badge confirmed">Boltz-2 Verified</span></div>

@@ -93,6 +93,27 @@ def clean_sugar_display(s):
     return re.sub(r"\s*\(PG-linked\)", "", s).strip()
 
 
+def to_alpha_pgt_sugar(s):
+    """Initiating PGTs strictly retain the α-anomer from α-NDP-sugar donors on Und-PP (Imperiali).
+    Mature polymer β-anomers are formed later by inverting Type-B Wzy polymerases (Ganaie et al., 2025).
+    """
+    s = clean_sugar_display(s)
+    if s.startswith("β-"):
+        return "α-" + s[2:]
+    if s.startswith("b-"):
+        return "α-" + s[2:]
+    if not s.startswith("α-"):
+        return "α-" + s
+    return s
+
+
+PGT_ANOMER_NOTE = (
+    "Initiating PGTs attack phosphorus without cleaving C1–O1, so the Und-PP-sugar intermediate strictly retains "
+    "the α-anomer from the UDP-α-D-sugar donor (Imperiali). Any β-linkage at this reducing-end sugar in mature "
+    "CPS NMR structures is generated later by an inverting Type-B Wzy polymerase (Ganaie et al., 2025)."
+)
+
+
 def parse_ft(ft_path):
     lines = open(ft_path).read().splitlines()
     genes, cur, gene_names, cur_g, max_coord = [], None, {}, None, 0
@@ -369,10 +390,11 @@ def build_gbs_species():
         rxns_by_g = defaultdict(list)
         step_by_g["cpse"].append("iGT")
         rxns_by_g["cpse"].append({
-            "step_label": "iGT", "donor": "d-Glcp", "linkage": "α1-P", "acceptor": "Und-P",
+            "step_label": "iGT", "donor": "α-d-Glcp", "linkage": "α1-P", "acceptor": "Und-P",
             "acceptor_chain": [{"sugar": "Und-P"}],
-            "product_chain": [{"sugar": "Und-PP"}, {"sugar": "β-d-Glcp", "bond": "α1-P", "is_new": True}],
-            "product_label": "β-D-Glcp-PP-Und", "tier": "experimentally confirmed", "pmid": "15845517", "bond_type": "initiating"
+            "product_chain": [{"sugar": "Und-PP"}, {"sugar": "α-d-Glcp", "bond": "α1-P", "is_new": True}],
+            "product_label": "α-D-Glcp-PP-Und", "tier": "experimentally confirmed", "pmid": "15845517", "bond_type": "initiating",
+            "pgt_anomer_note": PGT_ANOMER_NOTE,
         })
 
         for ev in events:
@@ -696,13 +718,15 @@ def build_spn_species():
         init_sugar = clean_sugar_display(meta["initiating_sugar"])
         is_synth = "synthase" in meta["initiating_enzyme"]
         if not is_synth:
+            pgt_sugar = to_alpha_pgt_sugar(init_sugar)
             rxns_by_g[init_enz].insert(0, {
-                "step_label": "iGT", "donor": init_sugar, "linkage": "α1-P", "acceptor": "Und-P",
+                "step_label": "iGT", "donor": pgt_sugar, "linkage": "α1-P", "acceptor": "Und-P",
                 "acceptor_chain": [{"sugar": "Und-P"}],
-                "product_chain": [{"sugar": "Und-PP"}, {"sugar": init_sugar, "bond": "α1-P", "is_new": True}],
-                "product_label": f"{init_sugar}-PP-Und",
+                "product_chain": [{"sugar": "Und-PP"}, {"sugar": pgt_sugar, "bond": "α1-P", "is_new": True}],
+                "product_label": f"{pgt_sugar}-PP-Und",
                 "tier": "experimentally confirmed" if (init_enz == "wcha" and st == "2") else "tentatively assigned",
-                "pmid": meta["primary_pmid"], "bond_type": "initiating"
+                "pmid": meta["primary_pmid"], "bond_type": "initiating",
+                "pgt_anomer_note": PGT_ANOMER_NOTE,
             })
 
         def role_sort(item):
@@ -955,8 +979,8 @@ def main():
                 "edge_linkage": "processive" if rec["is_synth"] else "α1-P",
                 "edge_tier": "experimentally confirmed" if (rec["is_synth"] or rec["init_enz"] in ("WchA", "CpsE")) else "tentatively assigned",
                 "transferase_id": rec["init_tf_id"],
-                "label": "Synthase-dependent" if rec["is_synth"] else f"{rec['init_sugar']}-PP-Und",
-                "snfg_chain": [{"sugar": "Und-P"}] if rec["is_synth"] else [{"sugar": "Und-PP"}, {"sugar": rec["init_sugar"]}],
+                "label": "Synthase-dependent" if rec["is_synth"] else f"{to_alpha_pgt_sugar(rec['init_sugar'])}-PP-Und",
+                "snfg_chain": [{"sugar": "Und-P"}] if rec["is_synth"] else [{"sugar": "Und-PP"}, {"sugar": to_alpha_pgt_sugar(rec["init_sugar"])}],
                 "children": [], "_child_map": {}, "_entries": [], "_species": set()
             }
             cur["_child_map"][key1] = child
