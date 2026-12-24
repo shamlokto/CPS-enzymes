@@ -20,9 +20,9 @@ window.SNFG = (() => {
     if (s.includes("fucpnac")) return { shape: "triangle", fill: "#ED1C24" };
     if (s.includes("pnepnac")) return { shape: "triangle", fill: "#F47920" };
     if (s.includes("sugp") || s.includes("quin")) return { shape: "triangle", fill: "#0072BC" };
-    if (s.includes("rib-ol")) return { shape: "star", fill: "#EC008C" };
-    if (s.includes("ara-ol")) return { shape: "star", fill: "#00A651" };
-    if (s.includes("man-ol")) return { shape: "hexagon", fill: "#00A651", tag: "M" };
+    if (s.includes("rib-ol") || s.includes("ribitol")) return { shape: "star", fill: "#EC008C" };
+    if (s.includes("ara-ol") || s.includes("arabinitol")) return { shape: "star", fill: "#00A651" };
+    if (s.includes("man-ol") || s.includes("mannitol")) return { shape: "hexagon", fill: "#00A651", tag: "M" };
     if (s === "gro" || s.includes("glycerol")) return { shape: "pentagon", fill: "#ffffff", tag: "G" };
     if (s === "cho" || s.includes("choline")) return { shape: "pentagon", fill: "#1e293b", tag: "C", dark: true };
     if (s.includes("pyruv")) return { shape: "pentagon", fill: "#64748b", tag: "P", dark: true };
@@ -115,13 +115,13 @@ window.SNFG = (() => {
       if (item.branch && item.branch.length) {
         item.branch.forEach((b, bIdx) => {
           const bx = x;
-          const by = y0 - (bIdx + 1) * 36;
-          const pby = y0 - bIdx * 36;
+          const by = y0 - (bIdx + 1) * 38;
+          const pby = y0 - bIdx * 38;
           const bCol = b.is_new ? "#dc2626" : "#334155";
           const bW = b.is_new ? 2.2 : 1.5;
           svg += `<line x1="${bx}" y1="${pby - r - 1.5}" x2="${bx}" y2="${by + r + 1.5}" stroke="${bCol}" stroke-width="${bW}"/>`;
           if (b.bond) {
-            svg += `<text x="${bx + 22}" y="${(pby + by) / 2 + 3.5}" text-anchor="middle" font-size="9.5" font-weight="700" fill="${bCol}">${b.bond}</text>`;
+            svg += `<text x="${bx + 6}" y="${(pby + by) / 2 + 2}" text-anchor="start" font-size="9.5" font-weight="700" fill="${bCol}">${b.bond}</text>`;
           }
           if (b.is_new) {
             svg += `<circle cx="${bx}" cy="${by}" r="${r + 4.5}" fill="rgba(220,38,38,0.14)" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="2.5,2"/>`;
@@ -143,7 +143,7 @@ window.SNFG = (() => {
       ...prod.map((s) => (s.branch ? s.branch.length : 0)),
       0
     );
-    const baseY = 34 + maxBranch * 32;
+    const baseY = 36 + maxBranch * 38;
     const h = baseY + 34;
 
     const donorX = 36;
@@ -153,8 +153,8 @@ window.SNFG = (() => {
     const arrowX1 = accEndX + 14;
     const arrowX2 = arrowX1 + 66;
     const prodX0 = arrowX2 + 36;
-    const prodEndX = prodX0 + Math.max(0, prod.length - 1) * stepX + 38;
-    const w = Math.max(540, prodEndX + 18);
+    const prodEndX = prodX0 + Math.max(0, prod.length - 1) * stepX + 44;
+    const w = Math.max(540, prodEndX + 24);
 
     return `
       <svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px;display:block" xmlns="http://www.w3.org/2000/svg">

@@ -10,11 +10,16 @@
 
   let DATA = null;
   let activeEnzymeId = "spn_2_wcha";
+  let activeFactorId = null;
+  let activeFactorHighlightSt = null;
   let currentViewer = null;
+  let factorViewer = null;
   let netState = { tx: 22, ty: 26, scale: 0.88, dragging: false, sx: 0, sy: 0 };
+  let lastNetBounds = null;
   let expandedNodes = new Set(["undp"]);
   let netSpeciesFilter = "all";
   let catFilter = { species: "all", step: "All", serotype: "All", query: "" };
+  let facFilter = { species: "all", category: "All", status: "all", query: "" };
 
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -46,7 +51,18 @@
     const res = await fetch("data/cps_data.json");
     DATA = await res.json();
 
-    $("#meta-pill").textContent = `${DATA.meta.species.length} Species · ${DATA.meta.total_serotypes} Loci · ${DATA.meta.total_transferases} Enzymes`;
+    const totalFactorsLabel = DATA.meta.total_cps_factors
+      ? `${DATA.meta.total_cps_factors} CPS Factor Families`
+      : `${DATA.meta.total_transferases} Enzymes`;
+    $("#meta-pill").textContent = `${DATA.meta.species.length} Species · ${DATA.meta.total_serotypes} Loci · ${totalFactorsLabel}`;
+    $("#net-title").textContent = `Unified Biosynthetic Network (${DATA.meta.solved_total} Solved Types)`;
+    $("#locus-title").innerHTML = `Genetic Organization (${DATA.meta.total_serotypes} <em>Streptococcus</em> Loci)`;
+    if (DATA.meta.spn_summary) {
+      const s = DATA.meta.spn_summary;
+      if (s.linkages_confirmed != null) $("#leg-confirmed").textContent = s.linkages_confirmed;
+      if (s.linkages_tentative != null) $("#leg-tentative").textContent = s.linkages_tentative;
+      if (s.linkages_ambiguous != null) $("#leg-ambiguous").textContent = s.linkages_ambiguous;
+    }
     $("#snfg-mini-legend").innerHTML = window.SNFG.renderMiniLegend();
 
     // Start ultra-clean at Und-P only (just 6 initiation hubs visible — zero clutter on load!)
@@ -54,8 +70,9 @@
 
     setupTabs();
     initNetworkControls();
-    renderNetwork();
+    renderNetwork(true);
     initCatalog();
+    initFactorsTab();
     initLocusTab();
   }
 
@@ -68,6 +85,8 @@
     $$(".view-panel").forEach((p) => p.classList.toggle("on", p.id === `panel-${tabName}`));
     if (tabName === "catalog") {
       setTimeout(() => { if (currentViewer) { currentViewer.resize(); currentViewer.render(); } }, 60);
+    } else if (tabName === "factors") {
+      setTimeout(() => { if (factorViewer) { factorViewer.resize(); factorViewer.render(); } }, 60);
     }
   }
 
@@ -84,6 +103,8 @@
     switchTab("catalog");
     renderEnzymeList();
     renderCatalogSelection();
+    const activeBtn = $("#enzyme-list .enzyme-item.on");
+    if (activeBtn) activeBtn.scrollIntoView({ block: "nearest" });
   }
 
   function openLocus(species, serotype) {
@@ -153,12 +174,11 @@
     $("#btn-collapse-all").onclick = () => {
       sel.value = "";
       expandedNodes = new Set(["undp"]);
-      netState = { tx: 28, ty: 40, scale: 0.95, dragging: false, sx: 0, sy: 0 };
-      renderNetwork();
+      renderNetwork(true);
     };
     $("#btn-zoom-in").onclick = () => { netState.scale = Math.min(2.2, netState.scale * 1.18); applyNetTransform(); };
     $("#btn-zoom-out").onclick = () => { netState.scale = Math.max(0.22, netState.scale * 0.85); applyNetTransform(); };
-    $("#btn-zoom-reset").onclick = () => { netState = { tx: 22, ty: 26, scale: 0.85, dragging: false, sx: 0, sy: 0 }; applyNetTransform(); };
+    $("#btn-zoom-reset").onclick = () => { fitNetworkToStage(); };
     $("#btn-export-net").onclick = () => downloadSVG($("#network-svg"), "CPS_enzymes_Streptococcus_network.svg");
 
     const stage = $("#network-stage");
@@ -196,7 +216,23 @@
     };
   }
 
-  function renderNetwork() {
+  function fitNetworkToStage() {
+    if (!lastNetBounds) { applyNetTransform(); return; }
+    const stage = $("#network-stage");
+    const stageW = (stage && stage.clientWidth) || 1200;
+    const stageH = (stage && stage.clientHeight) || 640;
+    const { minX, minY, maxX, maxY } = lastNetBounds;
+    const contentW = Math.max(300, maxX - minX);
+    const contentH = Math.max(160, maxY - minY);
+    const padX = 44, padY = 32;
+    const scale = Math.max(0.32, Math.min(0.95, (stageW - padX) / contentW, (stageH - padY) / contentH));
+    netState.scale = scale;
+    netState.tx = 22 - minX * scale;
+    netState.ty = Math.max(16, (stageH - contentH * scale) / 2 - minY * scale);
+    applyNetTransform();
+  }
+
+  function renderNetwork(autoFit = false) {
     const svg = $("#network-svg");
     const root = DATA.network.root;
 
@@ -245,7 +281,8 @@
       return "#64748b";
     };
 
-    let edgeSvg = "";
+    let edgePathSvg = "";
+    let edgePillSvg = "";
     edges.forEach(({ from, to }) => {
       const col = tierColor(to.edge_tier);
       const x1 = from.x + CARD_W;
@@ -261,10 +298,13 @@
       // Place pill cleanly near target entry so fanned sibling edges NEVER collide!
       const pillX = x1 + (x2 - x1) * 0.52;
       const pillY = y1 + (y2 - y1) * 0.78;
-      edgeSvg += `
-        <g class="net-edge-hit" ${clickAttr}>
+      edgePathSvg += `
+        <g class="net-edge-path">
           <path d="${pathD}" fill="none" stroke="${col}" stroke-width="2.4"/>
           <polygon points="${x2},${y2} ${x2 - 8},${y2 - 4.5} ${x2 - 8},${y2 + 4.5}" fill="${col}"/>
+        </g>`;
+      edgePillSvg += `
+        <g class="net-edge-hit" ${clickAttr}>
           <rect class="edge-pill" x="${pillX - pillW / 2}" y="${pillY - 21}" width="${pillW}" height="42" rx="7" fill="#ffffff" stroke="${col}" stroke-width="1.5"/>
           <text x="${pillX}" y="${pillY - 3}" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">${topLine}</text>
           <text x="${pillX}" y="${pillY + 13}" text-anchor="middle" font-size="11" font-weight="700" fill="${col}">${botLine}</text>
@@ -272,6 +312,7 @@
     });
 
     let nodeSvg = "";
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     nodes.forEach((n) => {
       const isLeaf = !!n.is_leaf;
       const isCrossSp = !isLeaf && n.id !== "undp" && (n.species_list || []).length > 1;
@@ -280,6 +321,10 @@
       const maxBranch = Math.max(...chain.map((s) => (s.branch ? s.branch.length : 0)), 0);
       const h = maxBranch > 0 ? (108 + maxBranch * 34) : 106;
       const yTop = n.y - h / 2;
+      minX = Math.min(minX, n.x);
+      minY = Math.min(minY, yTop);
+      maxX = Math.max(maxX, n.x + CARD_W);
+      maxY = Math.max(maxY, yTop + h);
       const stroke = isLeaf ? spColor : (isCrossSp ? "#0d9488" : (n.hasHiddenChildren ? "#0f4c81" : "#94a3b8"));
       const fill = isLeaf ? "#f8fafc" : (isCrossSp ? "#f0fdfa" : "#ffffff");
       const chainY = maxBranch > 0 ? (yTop + 30 + maxBranch * 34) : (yTop + 38);
@@ -311,8 +356,10 @@
         </g>`;
     });
 
-    svg.innerHTML = `<g id="net-viewport">${edgeSvg}${nodeSvg}</g>`;
-    applyNetTransform();
+    lastNetBounds = isFinite(minX) ? { minX, minY, maxX, maxY } : null;
+    svg.innerHTML = `<g id="net-viewport">${edgePathSvg}${nodeSvg}${edgePillSvg}</g>`;
+    if (autoFit) fitNetworkToStage();
+    else applyNetTransform();
 
     svg.querySelectorAll("[data-toggle]").forEach((el) => {
       el.addEventListener("click", (e) => {
@@ -391,6 +438,8 @@
 
     renderEnzymeList();
     renderCatalogSelection();
+    const activeBtn = $("#enzyme-list .enzyme-item.on");
+    if (activeBtn) activeBtn.scrollIntoView({ block: "nearest" });
   }
 
   function badgeClass(stepRole) {
@@ -475,7 +524,8 @@
           ${tf.foldseek_hits.map((h) => `<li><strong>${h.db.toUpperCase()}</strong>: <code>${h.target}</code> (prob=${h.prob}, id=${h.seqId}%, E=${h.eval}${h.taxName ? `, <em>${h.taxName}</em>` : ""})</li>`).join("")}
         </ul>
       </div>` : "";
-    const auditHTML = tf.audit_note ? `<div class="audit-box" style="margin-top:10px"><strong style="color:#0f4c81">Neon v3 Audit Note:</strong> ${tf.audit_note}</div>` : "";
+    const auditHTML = tf.audit_note ? `<div class="audit-box" style="margin-top:10px"><strong style="color:#0f4c81">Structural Audit Note:</strong> ${tf.audit_note}</div>` : "";
+    const specHTML = tf.specificity_note ? `<div class="audit-box" style="margin-top:8px"><strong style="color:#0f766e">Specificity Switch Note:</strong> ${tf.specificity_note}</div>` : "";
 
     detail.innerHTML = `
       <div class="card">
@@ -486,6 +536,7 @@
             <h1>${tf.protein} <span style="font-weight:400;color:#475569">(<em>${tf.gene}</em> &middot; ${sp.name} ${tf.serotype})</span></h1>
           </div>
           <div class="toolbar">
+            ${tf.factor_id ? `<button class="btn" id="btn-jump-factor" type="button">All CPS Factors</button>` : ""}
             <button class="btn" id="btn-jump-net" type="button">Trace in Network</button>
             <button class="btn" id="btn-jump-locus" type="button">View Locus Map &rarr;</button>
           </div>
@@ -507,6 +558,7 @@
           <div class="id-cell"><span>InterPro</span><strong>${(tf.interpro || []).slice(0, 3).join(", ") || "—"}</strong></div>
         </div>
         ${auditHTML}
+        ${specHTML}
       </div>
 
       <div class="detail-grid-2">
@@ -543,6 +595,9 @@
         <div class="phylo-wrap" id="phylo-host"></div>
       </div>`;
 
+    if (tf.factor_id && $("#btn-jump-factor")) {
+      $("#btn-jump-factor").onclick = () => openFactor(tf.factor_id, tf.serotype);
+    }
     $("#btn-jump-locus").onclick = () => openLocus(tf.species, tf.serotype);
     $("#btn-jump-net").onclick = () => {
       const dispKey = `${sp.abbr} ${tf.serotype}`;
@@ -596,9 +651,16 @@
 
     plddtNote.textContent = `ipTM ${bz.iptm}${bz.lig_iptm ? ` · lig ${bz.lig_iptm}` : ""} · pLDDT ${(bz.plddt * 100).toFixed(1)}`;
     host.innerHTML = "";
-    const viewer = $3Dmol.createViewer(host, { backgroundColor: "white" });
-    currentViewer = viewer;
-    viewer.addModel(cifText, "cif");
+    let viewer;
+    try {
+      viewer = $3Dmol.createViewer(host, { backgroundColor: "white" });
+      currentViewer = viewer;
+      viewer.addModel(cifText, "cif");
+    } catch (_) {
+      status.style.display = "grid";
+      status.innerHTML = `Interactive 3D viewer requires WebGL.<br><span>Boltz-2 complex (${bz.label}, ipTM ${bz.iptm})</span>`;
+      return;
+    }
 
     const applyStyle = () => {
       const showCartoon = $("#af-cartoon").checked;
@@ -653,9 +715,16 @@
 
     if (plddt) plddtNote.textContent = `pLDDT: ${Number(plddt).toFixed(1)}`;
     host.innerHTML = "";
-    const viewer = $3Dmol.createViewer(host, { backgroundColor: "white" });
-    currentViewer = viewer;
-    viewer.addModel(pdbText, "pdb");
+    let viewer;
+    try {
+      viewer = $3Dmol.createViewer(host, { backgroundColor: "white" });
+      currentViewer = viewer;
+      viewer.addModel(pdbText, "pdb");
+    } catch (_) {
+      status.style.display = "grid";
+      status.innerHTML = `Interactive 3D viewer requires WebGL.<br><a href="https://alphafold.ebi.ac.uk/entry/${tf.uniprot}" target="_blank" rel="noopener">Open ${tf.protein} (${tf.uniprot}) on AlphaFold DB &nearr;</a>`;
+      return;
+    }
 
     const plddtColor = (atom) => atom.b >= 90 ? "#0053d6" : atom.b >= 70 ? "#65cbf3" : atom.b >= 50 ? "#ffdb13" : "#ff7d45";
     const applyStyle = () => {
@@ -738,7 +807,443 @@
     host.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg">${svg}</svg>`;
   }
 
-  /* ================= TAB 3: GENETIC ORGANIZATION (118 STREPTOCOCCUS LOCI) ================= */
+  /* ================= TAB 3: ALL CPS FACTORS (STRICTLY CPS GENES) ================= */
+  const FAC_CAT_PILLS = [
+    { key: "All", label: "All" },
+    { key: "regulatory", label: "Regulatory / Ligase" },
+    { key: "wzx_wzy", label: "Wzx / Wzy" },
+    { key: "precursor", label: "Precursor" },
+    { key: "synthase", label: "Synthase" },
+    { key: "transferases", label: "Transferases" },
+    { key: "modifiers", label: "Modifiers" },
+    { key: "pseudogenes", label: "Pseudogenes" },
+  ];
+
+  function openFactor(factorId, highlightSerotype = null) {
+    const factors = DATA.all_cps_factors || [];
+    const found = factors.find((f) => f.id === factorId);
+    if (!found) return;
+    activeFactorId = factorId;
+    activeFactorHighlightSt = highlightSerotype;
+    facFilter = { species: found.species, category: "All", status: "all", query: "" };
+    $("#fac-species").value = found.species;
+    $("#fac-status").value = "all";
+    $("#fac-search").value = "";
+    $$("#fac-cat-pills .step-pill").forEach((p) => p.classList.toggle("on", p.dataset.cat === "All"));
+    switchTab("factors");
+    renderFactorList();
+    renderFactorSelection();
+    const activeBtn = $("#factor-list .enzyme-item.on");
+    if (activeBtn) activeBtn.scrollIntoView({ block: "nearest" });
+  }
+
+  function initFactorsTab() {
+    const factors = DATA.all_cps_factors || [];
+    if (!factors.length) return;
+    if (!activeFactorId) activeFactorId = (factors.find((f) => f.id === "spn_wzy") || factors[0]).id;
+
+    // Summary stat chips from SPN summary (if present)
+    const statsHost = $("#factor-stats");
+    const s = DATA.meta.spn_summary;
+    if (s) {
+      statsHost.innerHTML = `
+        <span class="stat-chip"><strong>${factors.length}</strong> CPS Factor Families (3 spp.)</span>
+        <span class="stat-chip"><strong>${s.cps_factors_total.toLocaleString()}</strong> SPN CPS Factors (<strong>${s.cps_factors_functional.toLocaleString()}</strong> functional &middot; <strong>${s.cps_factors_pseudo}</strong> pseudo)</span>
+        <span class="stat-chip"><strong>${s.regulatory_cpsbcd + s.ligases_wzg}</strong> Reg/Ligase</span>
+        <span class="stat-chip"><strong>${s.wzx_flippases}</strong> Wzx &middot; <strong>${s.wzy_polymerases}</strong> Wzy</span>
+        <span class="stat-chip"><strong>${s.precursor_enzymes}</strong> Precursor</span>
+        <span class="stat-chip"><strong>${s.gt_fold_total}</strong> GT-fold &middot; <strong>${s.pt_phosphodiester_total}</strong> PT/WchQ &middot; <strong>${s.acetyltransferases}</strong> O-Ac</span>`;
+    } else {
+      statsHost.innerHTML = `<span class="stat-chip"><strong>${factors.length}</strong> CPS Factor Families</span>`;
+    }
+
+    const spSel = $("#fac-species");
+    spSel.innerHTML = `<option value="all">All 3 Species</option>` +
+      DATA.meta.species.map((sp) => `<option value="${sp.code}">${sp.short} (${sp.abbr})</option>`).join("");
+    spSel.addEventListener("change", () => {
+      facFilter.species = spSel.value;
+      renderFactorList();
+    });
+
+    const pillsHost = $("#fac-cat-pills");
+    pillsHost.innerHTML = FAC_CAT_PILLS.map((c, i) =>
+      `<button class="step-pill ${i === 0 ? 'on' : ''}" data-cat="${c.key}">${c.label}</button>`
+    ).join("");
+    pillsHost.querySelectorAll(".step-pill").forEach((b) => {
+      b.addEventListener("click", () => {
+        pillsHost.querySelectorAll(".step-pill").forEach((x) => x.classList.remove("on"));
+        b.classList.add("on");
+        facFilter.category = b.dataset.cat;
+        renderFactorList();
+      });
+    });
+
+    $("#fac-status").addEventListener("change", (e) => {
+      facFilter.status = e.target.value;
+      renderFactorList();
+    });
+    $("#fac-search").addEventListener("input", (e) => {
+      facFilter.query = e.target.value.trim().toLowerCase();
+      renderFactorList();
+    });
+
+    renderFactorList();
+    renderFactorSelection();
+  }
+
+  function matchesFactorCategory(f, catKey) {
+    if (catKey === "All") return true;
+    if (catKey === "regulatory") return f.category === "regulatory";
+    if (catKey === "wzx_wzy") return f.category === "flippase" || f.category === "polymerase";
+    if (catKey === "precursor") return f.category === "precursor";
+    if (catKey === "synthase") return f.category === "synthase";
+    if (catKey === "transferases") return f.category === "igt" || f.category === "gt" || f.category === "pt";
+    if (catKey === "modifiers") return f.category === "acetyltransferase" || f.category === "enhancer" || f.category === "modifier" || f.category === "other";
+    if (catKey === "pseudogenes") return (f.pseudo_count || 0) > 0;
+    return f.category === catKey;
+  }
+
+  function statusBadgeHTML(f) {
+    if (f.status === "pseudogene") return `<span class="status-badge pseudogene">Pseudogene (${f.pseudo_count})</span>`;
+    if (f.status === "mixed") return `<span class="status-badge mixed">${f.functional_count} func / ${f.pseudo_count} pseudo</span>`;
+    return `<span class="status-badge functional">Functional (${f.functional_count})</span>`;
+  }
+
+  function renderFactorList() {
+    const host = $("#factor-list");
+    const factors = DATA.all_cps_factors || [];
+    const q = facFilter.query;
+
+    const list = factors.filter((f) => {
+      if (facFilter.species !== "all" && f.species !== facFilter.species) return false;
+      if (!matchesFactorCategory(f, facFilter.category)) return false;
+      if (facFilter.status !== "all" && f.status !== facFilter.status) return false;
+      if (q) {
+        const rep = f.representative || {};
+        const hay = `${f.species} ${SP_INFO[f.species]?.name || ""} ${f.gene} ${(f.aliases || []).join(" ")} ${f.protein} ${f.category} ${f.category_label} ${f.enzyme_class} ${f.fold} ${f.cazy} ${(f.pfam || []).join(" ")} ${(f.interpro || []).join(" ")} ${f.function || ""} ${f.pathway_role || ""} ${f.literature_notes || ""} ${(f.serotypes || []).join(" ")} ${rep.uniprot || ""} ${rep.protein_id || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const totalInstances = list.reduce((acc, f) => acc + (f.total_count || 0), 0);
+    $("#factors-count").textContent = `(${list.length} families · ${totalInstances.toLocaleString()} loci instances)`;
+
+    const shown = list.slice(0, 250);
+    host.innerHTML = shown.map((f) => `
+      <button class="enzyme-item ${f.id === activeFactorId ? 'on' : ''}" data-fid="${f.id}">
+        <div class="ei-top">
+          <span class="cat-badge ${f.category || 'other'}">${f.category_label || f.category}</span>
+          <span class="sp-badge ${f.species}">${SP_INFO[f.species]?.abbr || f.species}</span>
+        </div>
+        <div class="ei-name">${f.protein} <span style="font-weight:400;font-size:12px;color:#64748b">(<em>${f.gene}</em>)</span></div>
+        <div class="ei-meta" style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:4px">
+          <span>${f.serotypes ? f.serotypes.length : 0} serotype${(f.serotypes && f.serotypes.length === 1) ? "" : "s"}</span>
+          ${statusBadgeHTML(f)}
+        </div>
+      </button>`).join("") + (list.length > 250 ? `<div style="padding:8px;font-size:11.5px;color:#64748b;text-align:center">Showing first 250 of ${list.length} — use search or category filter</div>` : "");
+
+    host.querySelectorAll(".enzyme-item").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeFactorId = btn.dataset.fid;
+        activeFactorHighlightSt = null;
+        renderFactorSelection();
+      });
+    });
+  }
+
+  function renderFactorSelection() {
+    $$("#factor-list .enzyme-item").forEach((b) => b.classList.toggle("on", b.dataset.fid === activeFactorId));
+    const factors = DATA.all_cps_factors || [];
+    const f = factors.find((x) => x.id === activeFactorId) || factors[0];
+    const detail = $("#factor-detail");
+    if (!f) { detail.innerHTML = `<div class="card"><p>No CPS factors available.</p></div>`; return; }
+
+    const sp = SP_INFO[f.species] || { abbr: f.species.toUpperCase(), name: f.species, color: "#0f4c81" };
+    // If opened from a specific serotype locus, prefer that instance for IDs if available
+    const hlInst = activeFactorHighlightSt ? (f.instances || []).find((i) => i.serotype === activeFactorHighlightSt) : null;
+    const rep = f.representative || {};
+    const dispSerotype = hlInst ? hlInst.serotype : (rep.serotype || (f.serotypes && f.serotypes[0]) || "—");
+    const dispAcc = (hlInst && hlInst.locus_accession) || rep.locus_accession || "—";
+    const dispTag = (hlInst && hlInst.locus_tag) || rep.locus_tag || "—";
+    const dispProt = (hlInst && hlInst.protein_id) || rep.protein_id || "";
+    const dispUniprot = (hlInst && hlInst.uniprot) || rep.uniprot || "";
+    const afdbUniprot = dispUniprot || rep.uniprot || "";
+    const afdbUrl = afdbUniprot ? `https://alphafold.ebi.ac.uk/entry/${afdbUniprot}` : (rep.afdb_url || "");
+    const bz = f.boltz2_complex || null;
+
+    const firstTfId = (hlInst && hlInst.transferase_id) || (f.transferase_ids && f.transferase_ids[0]) || null;
+
+    const bannerHTML = hlInst ? `
+      <div class="locus-banner">
+        <span>Showing instance from <strong>${sp.abbr} Serotype ${hlInst.serotype}</strong> (${hlInst.functional ? "Functional" : "Pseudogene"}${hlInst.note ? ` · ${hlInst.note}` : ""})</span>
+        <button class="btn" id="btn-fac-clear-hl" type="button" style="padding:3px 8px;font-size:11px">Show Representative</button>
+      </div>` : "";
+
+    const fsHTML = (f.foldseek_hits && f.foldseek_hits.length) ? `
+      <div class="audit-box" style="margin-top:10px">
+        <div style="font-weight:700;font-size:12px;margin-bottom:4px;color:#0f4c81">Foldseek Structural Homologs (PDB100 / AFDB50)</div>
+        <ul style="margin:0;padding-left:16px;font-size:11.5px;line-height:1.45;color:#334155">
+          ${f.foldseek_hits.map((h) => `<li><strong>${(h.db || "PDB").toUpperCase()}</strong>: <code>${h.target}</code> (prob=${h.prob}, id=${h.seqId}%, E=${h.eval}${h.taxName ? `, <em>${h.taxName}</em>` : ""})</li>`).join("")}
+        </ul>
+      </div>` : "";
+
+    const litHTML = f.literature_notes ? `
+      <div class="audit-box" style="margin-top:10px">
+        <strong style="color:#0f4c81">Literature &amp; Structural Notes:</strong> ${f.literature_notes}
+      </div>` : "";
+
+    const funcStSet = new Set(f.functional_serotypes || []);
+    const pseudoStSet = new Set(f.pseudo_serotypes || []);
+    const allSts = f.serotypes || [];
+    const chipsHTML = allSts.map((st) => {
+      const isPseudoOnly = pseudoStSet.has(st) && !funcStSet.has(st);
+      const isHl = activeFactorHighlightSt === st;
+      return `<button class="serotype-chip ${isPseudoOnly ? 'pseudo' : ''} ${isHl ? 'highlight' : ''}" data-fac-st="${st}" title="${isPseudoOnly ? 'Pseudogene in serotype ' + st : 'View serotype ' + st + ' locus'}">${st}${isPseudoOnly ? " (ψ)" : ""}</button>`;
+    }).join("");
+
+    const instRows = (f.instances || []).slice(0, 120).map((inst) => `
+      <tr class="${inst.serotype === activeFactorHighlightSt ? 'is-tf' : ''}">
+        <td><button class="link-btn" data-inst-st="${inst.serotype}">${sp.abbr} ${inst.serotype}</button></td>
+        <td><span class="status-badge ${inst.functional ? 'functional' : 'pseudogene'}">${inst.functional ? 'Functional' : 'Pseudogene'}</span></td>
+        <td style="font-family:var(--font-mono)">${inst.locus_tag || "—"}</td>
+        <td style="font-family:var(--font-mono)">${inst.protein_id ? `<a href="https://www.ncbi.nlm.nih.gov/protein/${inst.protein_id}" target="_blank" rel="noopener">${inst.protein_id} &nearr;</a>` : "—"}</td>
+        <td style="font-family:var(--font-mono)">${inst.uniprot ? `<a href="https://www.uniprot.org/uniprotkb/${inst.uniprot}" target="_blank" rel="noopener">${inst.uniprot} &nearr;</a>` : "—"}</td>
+        <td>${inst.transferase_id ? `<button class="link-btn" data-inst-tf="${inst.transferase_id}">Open Transferase &rarr;</button>` : (inst.note || "—")}</td>
+      </tr>`).join("");
+
+    detail.innerHTML = `
+      <div class="card">
+        ${bannerHTML}
+        <div class="detail-head">
+          <div class="detail-title">
+            <span class="sp-badge ${f.species}" style="font-size:11.5px;padding:3px 8px">${sp.abbr}</span>
+            <span class="cat-badge ${f.category || 'other'}" style="font-size:11.5px;padding:3px 8px">${f.category_label || f.category}</span>
+            ${statusBadgeHTML(f)}
+            <h1>${f.protein} <span style="font-weight:400;color:#475569">(<em>${f.gene}</em> &middot; ${sp.name})</span></h1>
+          </div>
+          <div class="toolbar">
+            ${firstTfId ? `<button class="btn primary" id="btn-fac-to-tf" type="button">Open in Transferase Catalog</button>` : ""}
+            ${dispSerotype !== "—" ? `<button class="btn" id="btn-fac-to-locus" type="button">View ${sp.abbr} ${dispSerotype} Locus &rarr;</button>` : ""}
+          </div>
+        </div>
+        <div class="badge-row">
+          <span class="badge">${f.enzyme_class || f.category_label}</span>
+          ${(f.aliases && f.aliases.length) ? `<span class="badge mono">Aliases: ${f.aliases.join(", ")}</span>` : ""}
+          ${f.fold ? `<span class="badge mono">Fold: ${f.fold}</span>` : ""}
+          ${f.cazy && f.cazy !== "Non-CAZy" ? `<span class="badge mono">CAZy: ${f.cazy}</span>` : ""}
+          ${(f.pfam && f.pfam.length) ? `<span class="badge mono">Pfam: ${f.pfam.slice(0, 3).join(", ")}</span>` : ""}
+          ${rep.length_aa ? `<span class="badge mono">${rep.length_aa} aa</span>` : ""}
+          ${rep.afdb_plddt ? `<span class="badge mono">AFDB pLDDT ${rep.afdb_plddt}</span>` : ""}
+          ${bz ? `<span class="boltz-pill" style="padding:3px 9px;font-size:11.5px">Boltz-2 ipTM ${bz.iptm}</span>` : ""}
+        </div>
+        <div class="id-grid">
+          <div class="id-cell"><span>${hlInst ? "Selected Serotype" : "Representative"}</span><strong>${sp.abbr} ${dispSerotype} (${dispAcc})</strong></div>
+          <div class="id-cell"><span>Locus Tag</span><strong>${dispTag}</strong></div>
+          <div class="id-cell"><span>NCBI Protein</span>${dispProt ? `<a href="https://www.ncbi.nlm.nih.gov/protein/${dispProt}" target="_blank" rel="noopener">${dispProt} &nearr;</a>` : "<strong>—</strong>"}</div>
+          <div class="id-cell"><span>UniProt</span>${dispUniprot ? `<a href="https://www.uniprot.org/uniprotkb/${dispUniprot}" target="_blank" rel="noopener">${dispUniprot} &nearr;</a>` : "<strong>—</strong>"}</div>
+          <div class="id-cell"><span>InterPro</span><strong>${(f.interpro || []).slice(0, 3).join(", ") || "—"}</strong></div>
+        </div>
+      </div>
+
+      <div class="detail-grid-2">
+        <div class="card">
+          <h2>Biochemical Function &amp; Pathway Role</h2>
+          <div class="factor-section-label">Function</div>
+          <p class="factor-desc">${f.function || "Capsular polysaccharide biosynthesis factor."}</p>
+          <div class="factor-section-label">Pathway Role</div>
+          <p class="factor-desc">${f.pathway_role || f.category_label || "—"}</p>
+          ${litHTML}
+          ${fsHTML}
+        </div>
+
+        <div class="card">
+          <div class="detail-head" style="margin-bottom:6px">
+            <h2 style="margin:0" id="fac-viewer-title">${bz ? `3D Structure — ${bz.label}` : "3D Structure (AlphaFold DB)"}</h2>
+            <div style="display:flex;gap:6px;align-items:center">
+              ${bz ? `<button class="btn primary" id="btn-fac-mode-boltz" type="button" style="padding:4px 9px;font-size:11.5px">Boltz-2</button><button class="btn" id="btn-fac-mode-afdb" type="button" style="padding:4px 9px;font-size:11.5px">AFDB</button>` : ""}
+              ${afdbUrl ? `<a class="btn" href="${afdbUrl}" target="_blank" rel="noopener">AlphaFold DB &nearr;</a>` : ""}
+            </div>
+          </div>
+          <div class="viewer-wrap">
+            <div class="viewer-canvas" id="fac-af-viewer"></div>
+            <div class="viewer-status" id="fac-af-status">${bz ? `Loading Boltz-2 complex (${bz.label})…` : (afdbUniprot ? `Loading AlphaFold model for ${f.protein} (${afdbUniprot})…` : "No UniProt / AlphaFold DB accession available for this factor.")}</div>
+          </div>
+          <div class="viewer-controls">
+            <label>Surface <input id="fac-af-opac" type="range" min="0" max="100" value="${bz ? 0 : 30}"></label>
+            <label><input id="fac-af-cartoon" type="checkbox" checked> Cartoon</label>
+            <label><input id="fac-af-spin" type="checkbox"> Spin</label>
+            <span id="fac-af-plddt-note" style="margin-left:auto;font-family:var(--font-mono)"></span>
+          </div>
+          ${bz ? `<div class="boltz-meta" id="fac-boltz-meta"><strong>Chains:</strong> ${Object.entries(bz.chains).map(([k, v]) => `<span class="chain-tag chain-${k}">${k}: ${v}</span>`).join(" ")}<div style="margin-top:4px">${bz.summary}</div></div>` : ""}
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Serotype Distribution (${allSts.length} Serotype${allSts.length === 1 ? "" : "s"} &middot; ${f.functional_count} Functional, ${f.pseudo_count} Pseudogene)</h2>
+        <div class="serotype-chips">${chipsHTML || "<span style='color:#64748b'>None</span>"}</div>
+        <div class="instance-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Serotype</th>
+                <th>Status</th>
+                <th>Locus Tag</th>
+                <th>NCBI Protein</th>
+                <th>UniProt</th>
+                <th>Link / Notes</th>
+              </tr>
+            </thead>
+            <tbody>${instRows}</tbody>
+          </table>
+        </div>
+      </div>`;
+
+    if ($("#btn-fac-clear-hl")) {
+      $("#btn-fac-clear-hl").onclick = () => { activeFactorHighlightSt = null; renderFactorSelection(); };
+    }
+    if ($("#btn-fac-to-tf") && firstTfId) {
+      $("#btn-fac-to-tf").onclick = () => openEnzyme(firstTfId);
+    }
+    if ($("#btn-fac-to-locus") && dispSerotype !== "—") {
+      $("#btn-fac-to-locus").onclick = () => openLocus(f.species, dispSerotype);
+    }
+    detail.querySelectorAll("[data-fac-st]").forEach((b) => {
+      b.addEventListener("click", () => openLocus(f.species, b.dataset.facSt));
+    });
+    detail.querySelectorAll("[data-inst-st]").forEach((b) => {
+      b.addEventListener("click", () => openLocus(f.species, b.dataset.instSt));
+    });
+    detail.querySelectorAll("[data-inst-tf]").forEach((b) => {
+      b.addEventListener("click", () => openEnzyme(b.dataset.instTf));
+    });
+
+    const facViewerIds = {
+      status: "#fac-af-status", host: "#fac-af-viewer", plddt: "#fac-af-plddt-note",
+      cartoon: "#fac-af-cartoon", opac: "#fac-af-opac", spin: "#fac-af-spin",
+      setViewer: (v) => { factorViewer = v; }
+    };
+
+    if (bz) {
+      loadBoltz2Into(bz, facViewerIds);
+      $("#btn-fac-mode-boltz").onclick = () => {
+        $("#btn-fac-mode-boltz").classList.add("primary");
+        $("#btn-fac-mode-afdb").classList.remove("primary");
+        $("#fac-viewer-title").textContent = `3D Structure — ${bz.label}`;
+        $("#fac-boltz-meta").style.display = "block";
+        loadBoltz2Into(bz, facViewerIds);
+      };
+      $("#btn-fac-mode-afdb").onclick = () => {
+        $("#btn-fac-mode-afdb").classList.add("primary");
+        $("#btn-fac-mode-boltz").classList.remove("primary");
+        $("#fac-viewer-title").textContent = "3D Structure (AlphaFold DB)";
+        $("#fac-boltz-meta").style.display = "none";
+        if (afdbUniprot) loadAlphaFoldInto({ uniprot: afdbUniprot, gene: f.gene, protein: f.protein }, facViewerIds);
+      };
+    } else if (afdbUniprot) {
+      loadAlphaFoldInto({ uniprot: afdbUniprot, gene: f.gene, protein: f.protein }, facViewerIds);
+    }
+  }
+
+  async function loadBoltz2Into(bz, ids) {
+    const status = $(ids.status), host = $(ids.host), plddtNote = $(ids.plddt);
+    if (typeof $3Dmol === "undefined") { status.textContent = "3Dmol.js unavailable."; return; }
+    status.style.display = "flex";
+    status.textContent = `Loading Boltz-2 complex (${bz.label})…`;
+    let cifText = null;
+    try {
+      const res = await fetch(bz.cif_url);
+      if (res.ok) cifText = await res.text();
+    } catch (_) {}
+    if (!cifText) { status.textContent = "Could not load local Boltz-2 mmCIF."; return; }
+
+    plddtNote.textContent = `ipTM ${bz.iptm}${bz.lig_iptm ? ` · lig ${bz.lig_iptm}` : ""} · pLDDT ${(bz.plddt * 100).toFixed(1)}`;
+    host.innerHTML = "";
+    let viewer;
+    try {
+      viewer = $3Dmol.createViewer(host, { backgroundColor: "white" });
+      ids.setViewer(viewer);
+      viewer.addModel(cifText, "cif");
+    } catch (_) {
+      status.style.display = "grid";
+      status.innerHTML = `Interactive 3D viewer requires WebGL.<br><span>Boltz-2 complex (${bz.label}, ipTM ${bz.iptm})</span>`;
+      return;
+    }
+    const applyStyle = () => {
+      const showCartoon = $(ids.cartoon).checked;
+      const opac = Number($(ids.opac).value) / 100;
+      viewer.setStyle({}, {});
+      if (showCartoon) {
+        viewer.setStyle({ chain: "A", hetflag: false }, { cartoon: { color: "#0f4c81" } });
+        viewer.setStyle({ chain: "B", hetflag: false }, { cartoon: { color: "#0d9488" } });
+      }
+      viewer.setStyle({ hetflag: true, elem: "Mg" }, { sphere: { color: "#22c55e", radius: 1.0 } });
+      viewer.setStyle({ hetflag: true, not: { elem: "Mg" } }, { stick: { colorscheme: "orangeCarbon", radius: 0.24 } });
+      viewer.removeAllSurfaces();
+      if (opac > 0.02) {
+        viewer.addSurface($3Dmol.SurfaceType.VDW, { opacity: opac, color: "#93c5fd" }, { chain: "A", hetflag: false });
+        viewer.addSurface($3Dmol.SurfaceType.VDW, { opacity: opac, color: "#99f6e4" }, { chain: "B", hetflag: false });
+      }
+      viewer.render();
+    };
+    applyStyle();
+    viewer.zoomTo();
+    viewer.render();
+    status.style.display = "none";
+    $(ids.cartoon).onchange = applyStyle;
+    $(ids.opac).oninput = applyStyle;
+    $(ids.spin).onchange = (e) => viewer.spin(e.target.checked ? "y" : false);
+  }
+
+  async function loadAlphaFoldInto(obj, ids) {
+    const status = $(ids.status), host = $(ids.host), plddtNote = $(ids.plddt);
+    if (typeof $3Dmol === "undefined") { status.textContent = "3Dmol.js unavailable."; return; }
+    let pdbText = null, plddt = null;
+    try {
+      const metaRes = await fetch(`https://alphafold.ebi.ac.uk/api/prediction/${obj.uniprot}`);
+      if (metaRes.ok) {
+        const arr = await metaRes.json();
+        if (arr && arr[0] && arr[0].pdbUrl) {
+          const pdbRes = await fetch(arr[0].pdbUrl);
+          if (pdbRes.ok) { pdbText = await pdbRes.text(); plddt = arr[0].globalMetricValue; }
+        }
+      }
+    } catch (_) {}
+    if (!pdbText) {
+      status.innerHTML = `No precomputed AFDB entry for ${obj.uniprot}.<br><a href="https://alphafold.ebi.ac.uk/search/text/${obj.gene}%20Streptococcus" target="_blank" rel="noopener">Search ${obj.protein} on AlphaFold DB &nearr;</a>`;
+      return;
+    }
+    if (plddt) plddtNote.textContent = `pLDDT: ${Number(plddt).toFixed(1)}`;
+    host.innerHTML = "";
+    let viewer;
+    try {
+      viewer = $3Dmol.createViewer(host, { backgroundColor: "white" });
+      ids.setViewer(viewer);
+      viewer.addModel(pdbText, "pdb");
+    } catch (_) {
+      status.style.display = "grid";
+      status.innerHTML = `Interactive 3D viewer requires WebGL.<br><a href="https://alphafold.ebi.ac.uk/entry/${obj.uniprot}" target="_blank" rel="noopener">Open ${obj.protein} (${obj.uniprot}) on AlphaFold DB &nearr;</a>`;
+      return;
+    }
+    const plddtColor = (atom) => atom.b >= 90 ? "#0053d6" : atom.b >= 70 ? "#65cbf3" : atom.b >= 50 ? "#ffdb13" : "#ff7d45";
+    const applyStyle = () => {
+      const showCartoon = $(ids.cartoon).checked;
+      const opac = Number($(ids.opac).value) / 100;
+      viewer.setStyle({}, showCartoon ? { cartoon: { colorfunc: plddtColor } } : {});
+      viewer.removeAllSurfaces();
+      if (opac > 0.02) viewer.addSurface($3Dmol.SurfaceType.VDW, { opacity: opac, colorfunc: plddtColor });
+      viewer.render();
+    };
+    applyStyle();
+    viewer.zoomTo();
+    viewer.render();
+    status.style.display = "none";
+    $(ids.cartoon).onchange = applyStyle;
+    $(ids.opac).oninput = applyStyle;
+    $(ids.spin).onchange = (e) => viewer.spin(e.target.checked ? "y" : false);
+  }
+
+  /* ================= TAB 4: GENETIC ORGANIZATION (STREPTOCOCCUS LOCI) ================= */
   function initLocusTab() {
     const sel = $("#serotype-select");
     const bySp = { gbs: [], gas: [], spn: [] };
@@ -775,8 +1280,8 @@
       other:      { label: "Accessory / Other", color: "#94a3b8", stroke: "#475569" },
     };
 
-    const s8Box = st.s8_prediction ? `<div class="audit-box" style="flex-basis:100%;margin-top:6px"><strong style="color:#0f4c81">Neon v3 Table S8 Prediction (Tier ${st.s8_prediction.confidence_tier} · ${st.s8_prediction.predicted_residues} components):</strong> Anchor: ${st.s8_prediction.closest_anchor}.<br><code>${st.s8_prediction.prediction}</code><div style="margin-top:3px;color:#475569">${st.s8_prediction.audit_notes}</div></div>` : "";
-    const flagBox = st.audit_flag ? `<div class="audit-box" style="flex-basis:100%;margin-top:6px"><strong style="color:#b45309">Neon v3 Audit Flag:</strong> ${st.audit_flag}</div>` : "";
+    const s8Box = st.s8_prediction ? `<div class="audit-box" style="flex-basis:100%;margin-top:6px"><strong style="color:#0f4c81">Unsolved Serotype Prediction (Tier ${st.s8_prediction.confidence_tier} · ${st.s8_prediction.predicted_residues} components):</strong> Anchor: ${st.s8_prediction.closest_anchor}${st.s8_prediction.anchor_mean_pid_pct ? ` (${st.s8_prediction.anchor_mean_pid_pct}% mean identity)` : ""}.<br><code>${st.s8_prediction.prediction}</code><div style="margin-top:3px;color:#475569">${st.s8_prediction.audit_notes}</div></div>` : "";
+    const flagBox = st.audit_flag ? `<div class="audit-box" style="flex-basis:100%;margin-top:6px"><strong style="color:#b45309">Audit Note:</strong> ${st.audit_flag}</div>` : "";
 
     $("#locus-table-title").textContent = `Gene Inventory — ${sp.name} ${st.serotype} (${st.locus_accession || "SeroBAnk"})`;
     $("#locus-meta").innerHTML = `
@@ -809,7 +1314,9 @@
       const gw = Math.max(7, x2 - x1);
       const head = Math.min(10, gw * 0.45);
       const c = CAT[g.category] || CAT.other;
-      const clickable = !!g.transferase_id;
+      const isTf = !!g.transferase_id;
+      const isCpsFactor = !isTf && !!g.is_cps && !!g.factor_id;
+      const clickable = isTf || isCpsFactor;
       const pts = g.strand === "+"
         ? `${x1},${midY - arrowH/2} ${x1 + gw - head},${midY - arrowH/2} ${x1 + gw},${midY} ${x1 + gw - head},${midY + arrowH/2} ${x1},${midY + arrowH/2}`
         : `${x1 + head},${midY - arrowH/2} ${x1 + gw},${midY - arrowH/2} ${x1 + gw},${midY + arrowH/2} ${x1 + head},${midY + arrowH/2} ${x1},${midY}`;
@@ -818,7 +1325,7 @@
       const stepTag = (g.step_role && gw > 28) ? `<text x="${cx}" y="${midY + 3.5}" text-anchor="middle" font-size="8.5" font-weight="800" fill="#ffffff">${g.step_role}</text>` : "";
 
       svg += `
-        <g class="gene-arrow ${clickable ? 'clickable' : ''}" data-idx="${idx}" ${clickable ? `data-tf="${g.transferase_id}"` : ""}>
+        <g class="gene-arrow ${clickable ? 'clickable' : ''}" data-idx="${idx}" ${isTf ? `data-tf="${g.transferase_id}"` : (isCpsFactor ? `data-fid="${g.factor_id}"` : "")}>
           <polygon points="${pts}" fill="${c.color}" stroke="${c.stroke}" stroke-width="${clickable ? 1.5 : 0.9}" ${g.pseudo ? 'stroke-dasharray="3,2"' : ""}/>
           ${stepTag}
           <text x="${cx}" y="${labelY}" text-anchor="middle" font-size="10.2" font-style="italic" font-weight="${clickable ? 700 : 500}" fill="${clickable ? '#0f172a' : '#475569'}">${g.gene}</text>
@@ -831,9 +1338,14 @@
     const tip = $("#locus-tooltip");
     wrap.querySelectorAll(".gene-arrow").forEach((el) => {
       const g = st.genes[Number(el.dataset.idx)];
+      const isTf = !!g.transferase_id;
+      const isCpsFactor = !isTf && !!g.is_cps && !!g.factor_id;
+      const hint = isTf
+        ? "<em>Click to open in Transferase Catalog</em>"
+        : (isCpsFactor ? "<em>Click to open in All CPS Factors</em>" : "<span style='color:#94a3b8'>Flanking / non-CPS element</span>");
       el.addEventListener("mouseenter", () => {
         tip.hidden = false;
-        tip.innerHTML = `<strong><em>${g.gene}</em> ${g.step_role ? `(${g.step_role})` : ""}</strong><br>${g.product}<br>${g.start.toLocaleString()}–${g.end.toLocaleString()} bp (${g.strand})<br>${g.transferase_id ? "<em>Click to open in Transferase Catalog</em>" : ""}`;
+        tip.innerHTML = `<strong><em>${g.gene}</em> ${g.step_role ? `(${g.step_role})` : ""}${g.pseudo ? " [pseudogene]" : ""}</strong><br>${g.product || g.category}<br>${g.start.toLocaleString()}–${g.end.toLocaleString()} bp (${g.strand})<br>${hint}`;
       });
       el.addEventListener("mousemove", (e) => {
         const rect = $(".locus-card").getBoundingClientRect();
@@ -841,23 +1353,36 @@
         tip.style.top = `${e.clientY - rect.top - 10}px`;
       });
       el.addEventListener("mouseleave", () => { tip.hidden = true; });
-      if (g.transferase_id) el.addEventListener("click", () => openEnzyme(g.transferase_id));
+      if (isTf) el.addEventListener("click", () => openEnzyme(g.transferase_id));
+      else if (isCpsFactor) el.addEventListener("click", () => openFactor(g.factor_id, st.serotype));
     });
 
     $("#btn-export-locus").onclick = () => downloadSVG($("#locus-svg"), `${sp.abbr}_${st.serotype}_cps_locus.svg`);
 
     const tbody = $("#locus-table tbody");
-    tbody.innerHTML = st.genes.map((g) => `
-      <tr class="${g.transferase_id ? 'is-tf' : ''}">
+    tbody.innerHTML = st.genes.map((g) => {
+      const isTf = !!g.transferase_id;
+      const isCpsFactor = !isTf && !!g.is_cps && !!g.factor_id;
+      const rowCls = isTf ? "is-tf" : (isCpsFactor ? "is-cps" : "");
+      const geneCell = isTf
+        ? `<button class="link-btn" data-tf="${g.transferase_id}"><em>${g.gene}</em></button>`
+        : (isCpsFactor
+          ? `<button class="link-btn factor-link" data-fid="${g.factor_id}"><em>${g.gene}</em></button>`
+          : `<em>${g.gene}</em>`);
+      const pseudoTag = g.pseudo ? ` <span class="status-badge pseudogene">pseudo</span>` : "";
+      return `
+      <tr class="${rowCls}">
         <td>${g.step_role ? `<span class="step-badge ${badgeClass(g.step_role)}">${g.step_role}</span>` : "—"}</td>
-        <td>${g.transferase_id ? `<button class="link-btn" data-tf="${g.transferase_id}"><em>${g.gene}</em></button>` : `<em>${g.gene}</em>`}</td>
+        <td>${geneCell}${pseudoTag}</td>
         <td style="font-family:var(--font-mono)">${g.locus_tag || "—"}</td>
         <td style="font-family:var(--font-mono)">${g.start.toLocaleString()}–${g.end.toLocaleString()} (${g.strand})</td>
         <td>${g.category}</td>
         <td style="font-family:var(--font-mono)">${g.protein_id || "—"} ${g.uniprot ? `/ ${g.uniprot}` : ""}</td>
         <td>${g.product}</td>
-      </tr>`).join("");
+      </tr>`;
+    }).join("");
     tbody.querySelectorAll("[data-tf]").forEach((b) => b.addEventListener("click", () => openEnzyme(b.dataset.tf)));
+    tbody.querySelectorAll("[data-fid]").forEach((b) => b.addEventListener("click", () => openFactor(b.dataset.fid, st.serotype)));
   }
 
   function downloadSVG(svgEl, filename) {
