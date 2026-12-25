@@ -12,7 +12,7 @@ from collections import defaultdict, Counter
 
 from cps_factor_kb import CPS_FACTOR_KB, SPECIFICITY_NOTES, ACETYL_SUPERFAMILY_INFO
 
-V4_XLSX = "/Users/shamlokto/Library/CloudStorage/Dropbox-NUS/Lok To Sham/__writing/2027_GT/CPS_Supplemental_Tables_v4.xlsx"
+V4_XLSX = "/Users/shamlokto/Library/CloudStorage/Dropbox-NUS/Lok To Sham/__writing/2027_GT/CPS_Supplemental_Tables_v5.xlsx"
 STEP_AB_DIR = "/Users/shamlokto/.gemini/antigravity/scratch/Neon_v3_audit/step_ab_structures"
 SPN_FT_DIR = "/Users/shamlokto/.gemini/antigravity/scratch/CPS-enzymes/scripts/cache_ft"
 STREP_FT_DIR = "/Users/shamlokto/.gemini/antigravity/scratch/CPS-enzymes/scripts/cache_ft_strep"
@@ -37,8 +37,8 @@ SPN_SUMMARY_V8 = {
     "linkages_tentative": 378,
     "linkages_ambiguous": 26,
     "linkages_orphan": 0,
-    "cps_factors_total": 1750,
-    "cps_factors_functional": 1670,
+    "cps_factors_total": 1751,
+    "cps_factors_functional": 1671,
     "cps_factors_pseudo": 80,
     "gt_fold_total": 418,
     "gt_a": 223,
@@ -51,7 +51,7 @@ SPN_SUMMARY_V8 = {
     "acetyltransferases": 92,
     "pgt_functional": 105,
     "pgt_pseudo": 1,
-    "precursor_enzymes": 380,
+    "precursor_enzymes": 381,
     "regulatory_cpsbcd": 316,
     "ligases_wzg": 105,
     "wzx_flippases": 106,
@@ -374,32 +374,32 @@ def build_spanning_events(init_sugar, bonds):
 def build_gbs_species():
     gbs_gt_meta = {
         "cpse": ("Initiating PGT (iGT)", "WbaP-like polytopic PGT (PF02397)", "Non-CAZy (PGT)", "Q04664"),
-        "cpsg": ("Glycosyltransferase (GT)", "GT-A", "GT2", "Q9F793"),
-        "cpsi": ("Glycosyltransferase (GT)", "GT-A", "GT2", "Q9F791"),
-        "cpsj": ("Glycosyltransferase (GT)", "GT-A", "GT2", "Q9F790"),
-        "cpsk": ("Sialyltransferase (GT)", "GT-B", "GT52", "Q9F789"),
-        "cpsm": ("Glycosyltransferase (GT)", "GT-B", "GT4", "Q8E0H6"),
-        "cpsn": ("Glycosyltransferase (GT)", "GT-A", "GT2", "Q8E0H5"),
-        "cpso": ("Glycosyltransferase (GT)", "GT-A", "GT2", "Q8E0H4"),
-        "cpsp": ("Glycosyltransferase (GT)", "GT-B", "GT4", "Q6W9N5"),
-        "cpsq": ("Glycosyltransferase (GT)", "GT-A", "GT2", "Q6W9N4"),
-        "cpsr": ("Glycosyltransferase (GT)", "GT-B", "GT4", "Q6W9L9"),
+        "cpsg": ("Glycosyltransferase (GT)", "GT-A", "GT2", "Q8VLK2"),
+        "cpsi": ("Glycosyltransferase (GT)", "GT-A", "GT2", "Q9RPC3"),
+        "cpsj": ("Glycosyltransferase (GT)", "GT-A", "GT2", "Q1G607"),
+        "cpsk": ("Sialyltransferase (GT)", "GT-B", "GT52", "Q9ALW8"),
+        "cpsm": ("Glycosyltransferase (GT)", "GT-B", "GT4", "A7KBU0"),
+        "cpsn": ("Glycosyltransferase (GT)", "GT-A", "GT2", "Q9AFH5"),
+        "cpso": ("Glycosyltransferase (GT)", "GT-A", "GT2", "Q1G5S1"),
+        "cpsp": ("Glycosyltransferase (GT)", "GT-B", "GT4", ""),
+        "cpsq": ("Glycosyltransferase (GT)", "GT-A", "GT2", ""),
+        "cpsr": ("Glycosyltransferase (GT)", "GT-B", "GT4", ""),
     }
 
     gbs_specs = [
-        ("Ia", "LT671983", "6341358; 15845517", "β1-4", 5, [
+        ("Ia", "LT671983", "15845517", "β1-4", 5, [
             ("d-Galp", "β1-4", "β-d-Glcp", "cpsG", "experimentally confirmed"),
             ("d-GlcpNAc", "β1-3", "β-d-Galp", "cpsI", "experimentally confirmed"),
             ("d-Galp", "β1-4", "β-d-GlcpNAc", "cpsJ", "experimentally confirmed"),
             ("d-Neup5Ac", "α2-3", "β-d-Galp", "cpsK", "experimentally confirmed"),
         ]),
-        ("Ib", "LT671984", "6341358; 15845517", "β1-4", 5, [
+        ("Ib", "LT671984", "15845517", "β1-4", 5, [
             ("d-Galp", "β1-4", "β-d-Glcp", "cpsG", "experimentally confirmed"),
             ("d-GlcpNAc", "β1-3", "β-d-Galp", "cpsI", "experimentally confirmed"),
             ("d-Galp", "β1-3", "β-d-GlcpNAc", "cpsJ", "experimentally confirmed"),
             ("d-Neup5Ac", "α2-3", "β-d-Galp", "cpsK", "experimentally confirmed"),
         ]),
-        ("II", "LT671985", "6349741; 15845517", "β1-4", 7, [
+        ("II", "LT671985", "15845517", "β1-4", 7, [
             ("d-Galp", "β1-4", "β-d-Glcp", "cpsG", "tentatively assigned"),
             ("d-GlcpNAc", "β1-3", "β-d-Galp", "cpsI", "tentatively assigned"),
             ("d-Galp", "β1-3", "β-d-GlcpNAc", "cpsJ", "tentatively assigned"),
@@ -407,20 +407,20 @@ def build_gbs_species():
             ("d-Galp", "β1-6", "β-d-GlcpNAc", "cpsQ", "tentatively assigned"),
             ("d-Neup5Ac", "α2-3", "β-d-Galp", "cpsK", "tentatively assigned"),
         ]),
-        ("III", "LT671986", "3301841; 15845517", "β1-6", 5, [
+        ("III", "LT671986", "15845517", "β1-6", 5, [
             ("d-Galp", "β1-4", "β-d-Glcp", "cpsG", "experimentally confirmed"),
             ("d-GlcpNAc", "β1-3", "β-d-Galp", "cpsI", "experimentally confirmed"),
             ("d-Galp", "β1-4", "β-d-GlcpNAc", "cpsJ", "experimentally confirmed"),
             ("d-Neup5Ac", "α2-3", "β-d-Galp", "cpsK", "experimentally confirmed"),
         ]),
-        ("IV", "LT671987", "2788524; 15845517", "α1-4", 6, [
+        ("IV", "LT671987", "15845517", "α1-4", 6, [
             ("d-Galp", "β1-4", "β-d-Glcp", "cpsG", "tentatively assigned"),
             ("d-Glcp", "α1-4", "β-d-Galp", "cpsM", "tentatively assigned"),
             ("d-GlcpNAc", "β1-6", "α-d-Glcp", "cpsN", "tentatively assigned"),
             ("d-Galp", "β1-4", "β-d-GlcpNAc", "cpsJ", "tentatively assigned"),
             ("d-Neup5Ac", "α2-3", "β-d-Galp", "cpsK", "tentatively assigned"),
         ]),
-        ("V", "LT671988", "2016278; 15845517", "β1-4", 7, [
+        ("V", "LT671988", "15845517", "β1-4", 7, [
             ("d-Galp", "β1-4", "β-d-Glcp", "cpsG", "tentatively assigned"),
             ("d-Glcp", "β1-4", "β-d-Galp", "cpsM", "tentatively assigned"),
             ("d-GlcpNAc", "β1-6", "β-d-Glcp", "cpsN", "tentatively assigned"),
@@ -428,25 +428,25 @@ def build_gbs_species():
             ("d-Galp", "β1-4", "β-d-GlcpNAc", "cpsJ", "tentatively assigned"),
             ("d-Neup5Ac", "α2-3", "β-d-Galp", "cpsK", "tentatively assigned"),
         ]),
-        ("VI", "LT671989", "8454330; 15845517", "β1-6", 5, [
+        ("VI", "LT671989", "15845517", "β1-6", 5, [
             ("d-Galp", "β1-4", "β-d-Glcp", "cpsG", "tentatively assigned"),
             ("d-Glcp", "β1-3", "β-d-Galp", "cpsI", "tentatively assigned"),
             ("d-Galp", "β1-6", "β-d-Glcp", "cpsJ", "tentatively assigned"),
             ("d-Neup5Ac", "α2-3", "β-d-Galp", "cpsK", "tentatively assigned"),
         ]),
-        ("VII", "LT671990", "7719964; 15845517", "β1-4", 6, [
+        ("VII", "LT671990", "15845517", "β1-4", 6, [
             ("d-Galp", "β1-4", "β-d-Glcp", "cpsG", "tentatively assigned"),
             ("d-Glcp", "β1-4", "β-d-Galp", "cpsM", "tentatively assigned"),
             ("d-GlcpNAc", "β1-6", "β-d-Glcp", "cpsI", "tentatively assigned"),
             ("d-Galp", "β1-4", "β-d-GlcpNAc", "cpsJ", "tentatively assigned"),
             ("d-Neup5Ac", "α2-3", "β-d-Galp", "cpsK", "tentatively assigned"),
         ]),
-        ("VIII", "LT671991", "8655297; 15845517", "β1-4", 4, [
+        ("VIII", "LT671991", "15845517", "β1-4", 4, [
             ("l-Rhap", "β1-4", "β-d-Glcp", "cpsR", "tentatively assigned"),
             ("d-Galp", "β1-4", "β-l-Rhap", "cpsJ", "tentatively assigned"),
             ("d-Neup5Ac", "α2-3", "β-d-Galp", "cpsK", "tentatively assigned"),
         ]),
-        ("IX", "LT671992", "25122473", "β1-4", 6, [
+        ("IX", "LT671992", "17634306", "β1-4", 6, [
             ("d-Galp", "β1-4", "β-d-Glcp", "cpsG", "tentatively assigned"),
             ("d-GlcpNAc", "β1-4", "β-d-Galp", "cpsM", "tentatively assigned"),
             ("d-GlcpNAc", "β1-6", "β-d-GlcpNAc", "cpsO", "tentatively assigned"),
@@ -611,7 +611,7 @@ def build_gas_species():
     bonds = [{
         "donor": "d-GlcpNAc", "linkage": "β1-4", "acceptor": "β-d-GlcpA",
         "assigned_enzymes": "hasA", "bond_assignment": "experimentally confirmed",
-        "primary_pmid": "8325870; 8276791", "bond_type": "glycosidic"
+        "primary_pmid": "8366070; 8276791", "bond_type": "glycosidic"
     }]
     events, _ = build_spanning_events("β-d-GlcpA", bonds)
     hasa_fg = next(g for g in ha_genes if g["gene"].lower() == "hasa")
@@ -630,7 +630,7 @@ def build_gas_species():
             "step_label": "Synth", "donor": "d-GlcpNAc", "linkage": "β1-4 / β1-3", "acceptor": "β-d-GlcpA",
             "acceptor_chain": events[0]["acceptor_chain"], "product_chain": events[0]["product_chain"],
             "product_label": "[→4)-β-D-GlcpA-(1→3)-β-D-GlcpNAc-(1→] (Hyaluronic acid)",
-            "tier": "experimentally confirmed", "pmid": "8325870; 8276791", "bond_type": "glycosidic"
+            "tier": "experimentally confirmed", "pmid": "8366070; 8276791", "bond_type": "glycosidic"
         }],
     }]
 
@@ -665,7 +665,7 @@ def build_gas_species():
             "cazy": "GT2" if gl == "hasa" else "Non-CAZy (Precursor)",
             "function": kb.get("function", "Processive hyaluronan synthase polymerizing alternating β1-4 GlcNAc and β1-3 GlcA."),
             "pathway_role": kb.get("pathway_role", "GAS hyaluronan capsule synthesis"),
-            "literature_notes": kb.get("literature_notes", "DeAngelis et al. 1993 (PMID 8325870, 8276791)."),
+            "literature_notes": kb.get("literature_notes", "DeAngelis et al. 1993, 1994 (PMID 8366070, 8276791)."),
             "serotypes": ["HA"], "functional_serotypes": ["HA"], "pseudo_serotypes": [],
             "representative": {
                 "serotype": "HA", "locus_accession": "NC_002737.2", "locus_tag": fg["locus_tag"],
@@ -684,7 +684,7 @@ def build_gas_species():
         "species": "gas", "serotype": "HA", "display_id": "GAS HA", "solved": True,
         "glycoform_class": "single",
         "repeat_unit_residues": 2, "intra_repeat_bonds": 1, "initiating_enzyme": "hasA (synthase)",
-        "wzy_bond": "β1-3 (processive)", "primary_pmid": "8325870; 8276791",
+        "wzy_bond": "β1-3 (processive)", "primary_pmid": "8366070; 8276791",
         "locus_accession": "NC_002737.2", "locus_length_bp": max_c, "has_genbank_coords": True,
         "genes": genes_out,
     }]
